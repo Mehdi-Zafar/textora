@@ -1,0 +1,7 @@
+{
+  "extends": "@textora/config/tsconfig/node.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "files": ["node.ts"]
+}

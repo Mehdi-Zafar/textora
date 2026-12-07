@@ -1,0 +1,7 @@
+{
+  "extends": "@textora/config/tsconfig/browser.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "files": ["browser.ts"]
+}
