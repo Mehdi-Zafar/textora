@@ -3,6 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "build": "npm run db:generate && tsc -p tsconfig.json",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "start": "node --env-file-if-exists=../../.env dist/server.js",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "typecheck": "npm run db:generate && tsc -p tsconfig.json --noEmit"
+  },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",
     "@prisma/adapter-pg": "7.10.1",

@@ -1,0 +1,1081 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Textora API",
+    "version": "0.0.0",
+    "description": "Textora uses a shared error envelope for HTTP failures. Unknown routes return 404 and unsupported methods return 405."
+  },
+  "paths": {
+    "/v1/documents": {
+      "get": {
+        "operationId": "listDocuments",
+        "summary": "List the signed-in account’s documents",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Case-insensitive literal title substring",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The nextCursor value from a previous page for the same query",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Up to 25 documents in descending creation order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["documents", "nextCursor"],
+                  "properties": {
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Document"
+                      },
+                      "maxItems": 25
+                    },
+                    "nextCursor": {
+                      "type": ["string", "null"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "uploadDocument",
+        "summary": "Add a private document from a file or pasted text",
+        "description": "Files must be PDF, DOCX, or TXT. The original is saved after format validation and extraction. Empty, encrypted, and text-free documents have a preview status. The file limit is 10 MiB and additional extraction limits apply.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DocumentOrigin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["title", "text"],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Pasted document text"
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["file"],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "One PDF, DOCX, or TXT file"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Document created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["document"],
+                  "properties": {
+                    "document": {
+                      "$ref": "#/components/schemas/Document"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "413": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "415": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "422": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceError"
+          }
+        }
+      }
+    },
+    "/v1/documents/{documentId}/versions/{versionId}/preview": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/DocumentId"
+        },
+        {
+          "$ref": "#/components/parameters/DocumentVersionId"
+        }
+      ],
+      "get": {
+        "operationId": "getDocumentPreview",
+        "summary": "Read the immutable extracted text for an owned version",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Text or the extraction outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["preview"],
+                  "properties": {
+                    "preview": {
+                      "$ref": "#/components/schemas/DocumentPreview"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "404": {
+            "$ref": "#/components/responses/DocumentNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceError"
+          }
+        }
+      }
+    },
+    "/v1/documents/{documentId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/DocumentId"
+        }
+      ],
+      "get": {
+        "operationId": "getDocument",
+        "summary": "Get owner-scoped metadata for the latest ready document version",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Document metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["document"],
+                  "properties": {
+                    "document": {
+                      "$ref": "#/components/schemas/Document"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "404": {
+            "$ref": "#/components/responses/DocumentNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceError"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "renameDocument",
+        "summary": "Change the title of an owned document",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DocumentOrigin"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["title"],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated document metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["document"],
+                  "properties": {
+                    "document": {
+                      "$ref": "#/components/schemas/Document"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "404": {
+            "$ref": "#/components/responses/DocumentNotFound"
+          },
+          "415": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceError"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteDocument",
+        "summary": "Delete an owned document and its stored versions",
+        "description": "A storage failure hides the document and preserves cleanup state. The owner may retry the same deletion. Once cleanup is complete, later requests return 404.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "description": "Configured browser origin for write requests",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Document and stored versions removed"
+          },
+          "400": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "404": {
+            "$ref": "#/components/responses/DocumentNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceError"
+          }
+        }
+      }
+    },
+    "/v1/documents/{documentId}/versions/{versionId}/content": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/DocumentId"
+        },
+        {
+          "$ref": "#/components/parameters/DocumentVersionId"
+        }
+      ],
+      "get": {
+        "operationId": "downloadDocumentVersion",
+        "summary": "Download a private version as an attachment",
+        "description": "The version must belong to the specified document, and the document must be ready and owned by the current account.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Original document bytes",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "const": "nosniff"
+                }
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "404": {
+            "$ref": "#/components/responses/DocumentNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceError"
+          }
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "getLiveness",
+        "summary": "Check that the API process is serving requests",
+        "responses": {
+          "200": {
+            "description": "API is live",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "const": "ok"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServiceError"
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "getReadiness",
+        "summary": "Check readiness of the initialized API",
+        "description": "Checks the HTTP service and the account tables when a database is configured.",
+        "responses": {
+          "200": {
+            "description": "API is ready",
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status"],
+                  "properties": {
+                    "status": {
+                      "const": "ready"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError"
+          }
+        }
+      }
+    },
+    "/v1/auth/register": {
+      "post": {
+        "operationId": "registerAccount",
+        "summary": "Submit a new account",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "description": "Configured browser origin for write requests",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Registration"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Request accepted. Sign in separately."
+          },
+          "400": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "413": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "415": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "429": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "500": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError"
+          }
+        }
+      }
+    },
+    "/v1/auth/login": {
+      "post": {
+        "operationId": "logIn",
+        "summary": "Sign in and issue a new session",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "description": "Configured browser origin for write requests",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credentials"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authenticated account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticatedAccount"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "HttpOnly session cookie. HTTPS uses the Secure __Host- cookie.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "413": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "415": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "429": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "500": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError"
+          }
+        }
+      }
+    },
+    "/v1/auth/me": {
+      "get": {
+        "operationId": "getCurrentAccount",
+        "summary": "Read the signed-in account",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticatedAccount"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "500": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError"
+          }
+        }
+      }
+    },
+    "/v1/auth/logout": {
+      "post": {
+        "operationId": "logOut",
+        "summary": "Revoke the current session",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "description": "Configured browser origin for write requests",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Session cookie cleared",
+            "headers": {
+              "Set-Cookie": {
+                "description": "HttpOnly session cookie. HTTPS uses the Secure __Host- cookie.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "500": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError"
+          }
+        }
+      }
+    },
+    "/v1/auth/logout-all": {
+      "post": {
+        "operationId": "logOutEverywhere",
+        "summary": "Revoke all sessions for the signed-in account",
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "description": "Configured browser origin for write requests",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Session cookie cleared",
+            "headers": {
+              "Set-Cookie": {
+                "description": "HttpOnly session cookie. HTTPS uses the Secure __Host- cookie.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "403": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "500": {
+            "$ref": "#/components/responses/AuthError"
+          },
+          "503": {
+            "$ref": "#/components/responses/AuthError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "DocumentOrigin": {
+        "name": "Origin",
+        "in": "header",
+        "required": true,
+        "description": "Configured browser origin for write requests",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "DocumentId": {
+        "name": "documentId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "DocumentVersionId": {
+        "name": "versionId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "headers": {
+      "RequestId": {
+        "description": "Server-generated identifier for the request",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "responses": {
+      "DocumentNotFound": {
+        "description": "Document or version is missing or inaccessible to this account",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "ServiceError": {
+        "description": "The service could not complete the request",
+        "headers": {
+          "X-Request-ID": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "AuthError": {
+        "description": "The request could not be completed",
+        "headers": {
+          "X-Request-ID": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "DocumentPreview": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "text", "pages", "statistics"],
+            "properties": {
+              "status": {
+                "const": "ready"
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 2000000
+              },
+              "pages": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "description": "Half-open UTF-16 start and end offsets into the extracted text",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2000000
+                  },
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "maxItems": 100
+              },
+              "statistics": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["words", "characters"],
+                "properties": {
+                  "words": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 50000
+                  },
+                  "characters": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2000000
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "pageCount"],
+            "properties": {
+              "status": {
+                "const": "no_text"
+              },
+              "pageCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status"],
+            "properties": {
+              "status": {
+                "enum": ["encrypted", "empty", "unavailable"]
+              }
+            }
+          }
+        ]
+      },
+      "Document": {
+        "type": "object",
+        "required": ["id", "title", "createdAt", "version"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "$ref": "#/components/schemas/DocumentVersion"
+          }
+        }
+      },
+      "DocumentVersion": {
+        "type": "object",
+        "required": ["id", "number", "mediaType", "sizeBytes", "createdAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "application/pdf",
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              "text/plain"
+            ]
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10485760
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "message", "requestId"],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "requestId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        }
+      },
+      "Credentials": {
+        "type": "object",
+        "required": ["email", "password"],
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1,
+            "maxLength": 128,
+            "writeOnly": true
+          }
+        }
+      },
+      "Registration": {
+        "type": "object",
+        "required": ["email", "password"],
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 15,
+            "maxLength": 128,
+            "writeOnly": true
+          }
+        }
+      },
+      "AuthenticatedAccount": {
+        "type": "object",
+        "required": ["user"],
+        "properties": {
+          "user": {
+            "type": "object",
+            "required": ["id", "email"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "email": {
+                "type": "string",
+                "format": "email"
+              }
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-textora_session",
+        "description": "HTTPS session cookie. Loopback HTTP uses textora_session."
+      }
+    }
+  }
+}

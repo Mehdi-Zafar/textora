@@ -1,0 +1,69 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  sessions     Session[]
+  documents    Document[]
+}
+
+enum DocumentState {
+  STAGING
+  READY
+  DELETING
+}
+
+model Document {
+  id        String            @id @default(uuid()) @db.Uuid
+  ownerId   String            @db.Uuid
+  owner     User              @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  title     String            @db.VarChar(255)
+  state     DocumentState     @default(STAGING)
+  createdAt DateTime          @default(now()) @db.Timestamptz(3)
+  versions  DocumentVersion[]
+
+  @@index([ownerId, state, createdAt])
+}
+
+model DocumentVersion {
+  id         String   @id @default(uuid()) @db.Uuid
+  documentId String   @db.Uuid
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  number     Int
+  mediaType  String   @db.VarChar(127)
+  sizeBytes  Int
+  sha256     String   @db.Char(64)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  extraction DocumentExtraction?
+
+  @@unique([documentId, number])
+}
+
+model DocumentExtraction {
+  versionId String          @id @db.Uuid
+  version   DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  profile   String          @db.VarChar(64)
+  status    String          @db.VarChar(24)
+  result    Json
+}
+
+model Session {
+  tokenHash String   @id @db.Char(64)
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([userId, expiresAt])
+}

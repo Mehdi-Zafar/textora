@@ -1,0 +1,40 @@
+name: textora-dev
+
+services:
+  postgres:
+    extends:
+      file: infrastructure/compose.services.yml
+      service: postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-textora}
+      POSTGRES_DB: ${POSTGRES_DB:-textora}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - target: 5432
+        published: '${POSTGRES_PORT:-5433}'
+        host_ip: 127.0.0.1
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - type: bind
+        source: ./infrastructure/postgres/10-pgvector.sql
+        target: /docker-entrypoint-initdb.d/10-pgvector.sql
+        read_only: true
+        bind:
+          create_host_path: false
+
+  redis:
+    extends:
+      file: infrastructure/compose.services.yml
+      service: redis
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    ports:
+      - target: 6379
+        published: '${REDIS_PORT:-6379}'
+        host_ip: 127.0.0.1
+    volumes:
+      - redis-data:/data
+
+volumes:
+  postgres-data:
+  redis-data:
