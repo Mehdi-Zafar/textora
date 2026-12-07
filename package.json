@@ -16,17 +16,19 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
+    "check:ci": "npm run check && npm run build && npm run check:python && npm run test:infrastructure && npm run test:e2e",
     "check:python": "uv run --locked --project services/analysis ruff check --config services/analysis/pyproject.toml services/analysis tests && uv run --locked --project services/analysis ruff format --check --config services/analysis/pyproject.toml services/analysis tests && npm run test:python",
-    "format": "prettier --write --ignore-unknown apps infrastructure packages tests docker-compose.yml package.json eslint.config.mjs prettier.config.mjs",
-    "format:check": "prettier --check --ignore-unknown apps infrastructure packages tests docker-compose.yml package.json eslint.config.mjs prettier.config.mjs",
+    "format": "prettier --write --ignore-unknown .github/workflows apps infrastructure packages tests docker-compose.yml package.json eslint.config.mjs prettier.config.mjs playwright.config.ts",
+    "format:check": "prettier --check --ignore-unknown .github/workflows apps infrastructure packages tests docker-compose.yml package.json eslint.config.mjs prettier.config.mjs playwright.config.ts",
     "lint": "eslint .",
     "test": "node --test tests/tooling/workspaces.test.mjs && npm run test --workspaces --if-present",
+    "test:e2e": "node tests/e2e/run.mjs",
     "test:infrastructure": "npm run build --workspace @textora/api && node --test tests/infrastructure/compose.test.mjs",
     "test:infrastructure:config": "node --test --test-name-pattern=configuration tests/infrastructure/compose.test.mjs",
     "test:integration": "npm run test --workspace @textora/api && npm run test:infrastructure",
     "test:python": "uv run --locked --project services/analysis pytest --junitxml=test-results/pytest.xml",
     "test:unit": "node --test tests/tooling/workspaces.test.mjs && npm run test --workspace @textora/web",
-    "typecheck": "tsc -p tests/tooling/tsconfig.node.json && tsc -p tests/tooling/tsconfig.browser.json && npm run typecheck --workspaces --if-present"
+    "typecheck": "tsc -p tests/tooling/tsconfig.node.json && tsc -p tests/tooling/tsconfig.browser.json && tsc -p tests/e2e/tsconfig.json && npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
