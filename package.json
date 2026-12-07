@@ -25,6 +25,7 @@
     "test:infrastructure:config": "node --test --test-name-pattern=configuration tests/infrastructure/compose.test.mjs",
     "test:integration": "npm run test --workspace @textora/api && npm run test:infrastructure",
     "test:python": "uv run --locked --project services/analysis pytest --junitxml=test-results/pytest.xml",
+    "test:unit": "node --test tests/tooling/workspaces.test.mjs && npm run test --workspace @textora/web",
     "typecheck": "tsc -p tests/tooling/tsconfig.node.json && tsc -p tests/tooling/tsconfig.browser.json && npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
