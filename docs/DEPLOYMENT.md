@@ -41,7 +41,7 @@ PostgreSQL enables pgvector when initializing a new volume. Its health check con
 
 ### Isolated test services
 
-`npm run test:infrastructure` starts a disposable development-check stack alongside a separate test stack, verifies the services, and removes the temporary projects afterward. To keep isolated test services available while developing an integration test, run the following from the repository root.
+`npm run test:infrastructure` starts a disposable development-check stack alongside a separate test stack, verifies the services, and removes the temporary projects afterward. Automated tests generate fresh credentials. To start a manual test stack, set `TEXTORA_TEST_POSTGRES_PASSWORD` and `TEXTORA_TEST_REDIS_PASSWORD` to distinct randomly generated values in the shell, then run the following from the repository root.
 
 ```sh
 docker compose -f infrastructure/compose.test.yml up -d --wait
@@ -49,7 +49,7 @@ docker compose -f infrastructure/compose.test.yml port postgres 5432
 docker compose -f infrastructure/compose.test.yml port redis 6379
 ```
 
-Use the displayed loopback ports with database `textora_test`, PostgreSQL user `textora_test`, PostgreSQL password `textora_test_db`, and Redis password `textora_test_redis`. These credentials are for the local test stack. Its database and Redis files live in memory for the lifetime of their containers. Stop the manual stack with `docker compose -f infrastructure/compose.test.yml down`.
+Use the displayed loopback ports, the database and PostgreSQL username `textora_test`, and the passwords you set in the shell. The database and Redis files live in memory for the lifetime of their containers. In the same shell, stop the manual stack with `docker compose -f infrastructure/compose.test.yml down`.
 
 ## Run the HTTP services
 

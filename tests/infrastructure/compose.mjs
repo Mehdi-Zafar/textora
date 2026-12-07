@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
 
@@ -24,10 +25,33 @@ export function compose(file, project, environment = {}) {
     }).trim()
 }
 
-export function testDatabaseUrl(run) {
-  const address = run(['port', 'postgres', '5432'])
-  if (!/^127\.0\.0\.1:\d+$/.test(address)) {
-    throw new Error('Expected a disposable PostgreSQL port on loopback.')
+export function disposableCredentials() {
+  return {
+    postgres: randomBytes(24).toString('base64url'),
+    redis: randomBytes(24).toString('base64url'),
   }
-  return `postgresql://textora_test:textora_test_db@${address}/textora_test?connect_timeout=5`
+}
+
+export function testStack(project) {
+  const credentials = disposableCredentials()
+  const run = compose('infrastructure/compose.test.yml', project, {
+    TEXTORA_TEST_POSTGRES_PASSWORD: credentials.postgres,
+    TEXTORA_TEST_REDIS_PASSWORD: credentials.redis,
+  })
+
+  return {
+    run,
+    databaseUrl() {
+      const address = run(['port', 'postgres', '5432'])
+      if (!/^127\.0\.0\.1:\d+$/.test(address)) {
+        throw new Error('Expected a disposable PostgreSQL port on loopback.')
+      }
+      const url = new URL(
+        `postgresql://${address}/textora_test?connect_timeout=5`,
+      )
+      url.username = 'textora_test'
+      url.password = credentials.postgres
+      return url.href
+    },
+  }
 }

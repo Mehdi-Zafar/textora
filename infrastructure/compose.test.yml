@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_USER: textora_test
       POSTGRES_DB: textora_test
-      POSTGRES_PASSWORD: textora_test_db
+      POSTGRES_PASSWORD: ${TEXTORA_TEST_POSTGRES_PASSWORD:?Set TEXTORA_TEST_POSTGRES_PASSWORD}
     ports:
       - target: 5432
         host_ip: 127.0.0.1
@@ -27,7 +27,7 @@ services:
       file: compose.services.yml
       service: redis
     environment:
-      REDIS_PASSWORD: textora_test_redis
+      REDIS_PASSWORD: ${TEXTORA_TEST_REDIS_PASSWORD:?Set TEXTORA_TEST_REDIS_PASSWORD}
     ports:
       - target: 6379
         host_ip: 127.0.0.1

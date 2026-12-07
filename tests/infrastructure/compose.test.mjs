@@ -3,16 +3,16 @@ import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import { createConnection } from 'node:net'
 import test from 'node:test'
-import { compose, testDatabaseUrl } from './compose.mjs'
+import { compose, disposableCredentials, testStack } from './compose.mjs'
 
 const developmentFile = 'docker-compose.yml'
-const testFile = 'infrastructure/compose.test.yml'
+const developmentCredentials = disposableCredentials()
 const developmentEnvironment = {
   POSTGRES_USER: 'textora_dev_check',
   POSTGRES_DB: 'textora_dev_check',
-  POSTGRES_PASSWORD: 'textora_dev_check_db',
+  POSTGRES_PASSWORD: developmentCredentials.postgres,
   POSTGRES_PORT: '5433',
-  REDIS_PASSWORD: 'textora_dev_check_redis',
+  REDIS_PASSWORD: developmentCredentials.redis,
   REDIS_PORT: '6379',
 }
 
@@ -40,11 +40,7 @@ test('test configuration uses distinct credentials and temporary state on loopba
     'textora-dev-config',
     developmentEnvironment,
   )
-  const isolated = compose(
-    testFile,
-    'textora-test-config',
-    developmentEnvironment,
-  )
+  const { run: isolated } = testStack('textora-test-config')
   const { services, volumes } = JSON.parse(
     isolated(['config', '--format', 'json']),
   )
@@ -61,14 +57,20 @@ test('test configuration uses distinct credentials and temporary state on loopba
   }
   assert.equal(services.postgres.environment.POSTGRES_DB, 'textora_test')
   assert.equal(services.postgres.environment.POSTGRES_USER, 'textora_test')
-  assert.notEqual(
-    services.postgres.environment.POSTGRES_PASSWORD,
-    development.postgres.environment.POSTGRES_PASSWORD,
-  )
-  assert.notEqual(
-    services.redis.environment.REDIS_PASSWORD,
-    development.redis.environment.REDIS_PASSWORD,
-  )
+  for (const [service, variable] of [
+    ['postgres', 'POSTGRES_PASSWORD'],
+    ['redis', 'REDIS_PASSWORD'],
+  ]) {
+    const password = services[service].environment[variable]
+    assert.ok(
+      /^[A-Za-z0-9_-]{32}$/.test(password ?? ''),
+      `Missing generated ${service} credential`,
+    )
+    assert.ok(
+      password !== development[service].environment[variable],
+      `${service} credentials must be distinct`,
+    )
+  }
   assert.deepEqual(services.postgres.tmpfs, ['/var/lib/postgresql/data'])
   assert.deepEqual(services.redis.tmpfs, ['/data'])
   assert.ok(
@@ -120,7 +122,7 @@ test('both stacks start healthy and keep PostgreSQL and Redis state separate', a
     POSTGRES_PORT: '0',
     REDIS_PORT: '0',
   })
-  const isolated = compose(testFile, `textora-test-${suffix}`)
+  const { run: isolated, databaseUrl } = testStack(`textora-test-${suffix}`)
   development(['ps', '--quiet'])
 
   for (const run of [development, isolated]) {
@@ -179,12 +181,12 @@ test('both stacks start healthy and keep PostgreSQL and Redis state separate', a
     await import('../../apps/api/tests/auth.integration.mjs')
   await t.test(
     'accounts and revocable sessions work against migrated PostgreSQL',
-    (auth) => verifyAuthentication(auth, testDatabaseUrl(isolated)),
+    (auth) => verifyAuthentication(auth, databaseUrl()),
   )
   const { verifyDocumentStorage } =
     await import('../../apps/api/tests/documents.integration.mjs')
   await t.test(
     'document storage and lifecycle use real PostgreSQL and private files',
-    (documents) => verifyDocumentStorage(documents, testDatabaseUrl(isolated)),
+    (documents) => verifyDocumentStorage(documents, databaseUrl()),
   )
 })
