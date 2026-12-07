@@ -1,0 +1,18 @@
+{
+  "health": {
+    "/health/live": { "status": "ok" },
+    "/health/ready": { "status": "ready" }
+  },
+  "errors": {
+    "404": { "code": "NOT_FOUND", "message": "Route not found." },
+    "405": { "code": "METHOD_NOT_ALLOWED", "message": "Method not allowed." },
+    "422": {
+      "code": "INVALID_REQUEST",
+      "message": "Request validation failed."
+    },
+    "500": {
+      "code": "INTERNAL_ERROR",
+      "message": "An internal error occurred."
+    }
+  }
+}

@@ -16,10 +16,12 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
+    "check:python": "uv run --locked --project services/analysis ruff check --config services/analysis/pyproject.toml services/analysis tests && uv run --locked --project services/analysis ruff format --check --config services/analysis/pyproject.toml services/analysis tests && npm run test:python",
     "format": "prettier --write --ignore-unknown apps packages tests package.json eslint.config.mjs prettier.config.mjs",
     "format:check": "prettier --check --ignore-unknown apps packages tests package.json eslint.config.mjs prettier.config.mjs",
     "lint": "eslint .",
     "test": "node --test tests/tooling/workspaces.test.mjs && npm run test --workspaces --if-present",
+    "test:python": "uv run --locked --project services/analysis pytest --junitxml=test-results/pytest.xml",
     "typecheck": "tsc -p tests/tooling/tsconfig.node.json && tsc -p tests/tooling/tsconfig.browser.json && npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {

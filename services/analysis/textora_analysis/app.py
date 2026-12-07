@@ -1,0 +1,173 @@
+import asyncio
+import hmac
+import json
+import logging
+import os
+import subprocess
+import sys
+from collections.abc import Awaitable, Callable
+from pathlib import Path
+from time import perf_counter
+from uuid import uuid4
+
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+from .extraction import MAX_BYTES, MEDIA_TYPES, outcome
+
+ERRORS = {
+    401: ("UNAUTHORIZED", "Authentication required."),
+    404: ("NOT_FOUND", "Route not found."),
+    405: ("METHOD_NOT_ALLOWED", "Method not allowed."),
+    413: ("PAYLOAD_TOO_LARGE", "The request body is too large."),
+    415: ("UNSUPPORTED_MEDIA_TYPE", "The input format is unsupported."),
+    422: ("INVALID_REQUEST", "Request validation failed."),
+    500: ("INTERNAL_ERROR", "An internal error occurred."),
+    503: ("SERVICE_UNAVAILABLE", "The service is unavailable."),
+}
+LIVE_PATH = "/health/live"
+READY_PATH = "/health/ready"
+
+
+def error_response(
+    request: Request, status: int, headers: dict[str, str] | None = None
+) -> JSONResponse:
+    code, message = ERRORS.get(status, ("HTTP_ERROR", "The request could not be completed."))
+    return JSONResponse(
+        {"error": {"code": code, "message": message, "requestId": request.state.request_id}},
+        status_code=status,
+        headers=headers,
+    )
+
+
+def run_extractor(media_type: str, data: bytes) -> dict:
+    environment = {key: os.environ[key] for key in ("SYSTEMROOT", "WINDIR") if key in os.environ}
+    try:
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "textora_analysis.extraction_worker", media_type],
+            input=data,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env=environment,
+            cwd=Path(__file__).resolve().parents[1],
+            timeout=12,
+            check=True,
+        )
+    except subprocess.TimeoutExpired:
+        return outcome("limit")
+    except subprocess.CalledProcessError as error:
+        if error.returncode < 0:
+            return outcome("limit")
+        raise
+    return json.loads(result.stdout)
+
+
+def create_app(logger: logging.Logger, extraction_token: str = "") -> FastAPI:
+    app = FastAPI(
+        title="Textora Analysis",
+        version="0.0.0",
+        docs_url=None,
+        redoc_url=None,
+        redirect_slashes=False,
+    )
+
+    @app.middleware("http")
+    async def log_request(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        request_id = str(uuid4())
+        request.state.request_id = request_id
+        started_at = perf_counter()
+
+        try:
+            response = await call_next(request)
+        except Exception:
+            logger.error(
+                "request_failed",
+                extra={"fields": {"requestId": request_id, "code": "INTERNAL_ERROR"}},
+            )
+            response = error_response(request, 500)
+
+        response.headers["X-Request-ID"] = request_id
+        response.headers["Cache-Control"] = "no-store"
+        logger.info(
+            "request_completed",
+            extra={
+                "fields": {
+                    "requestId": request_id,
+                    "statusCode": response.status_code,
+                    "durationMs": round((perf_counter() - started_at) * 1000),
+                }
+            },
+        )
+        return response
+
+    @app.exception_handler(HTTPException)
+    async def http_error(request: Request, error: HTTPException) -> JSONResponse:
+        if error.status_code == 405 and request.url.path in {LIVE_PATH, READY_PATH}:
+            return error_response(request, 405, {"Allow": "GET, HEAD"})
+        return error_response(request, error.status_code, error.headers)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, _error: RequestValidationError) -> JSONResponse:
+        return error_response(request, 422)
+
+    @app.head(LIVE_PATH, include_in_schema=False)
+    @app.get(LIVE_PATH, tags=["Health"])
+    async def live() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.head(READY_PATH, include_in_schema=False)
+    @app.get(READY_PATH, tags=["Health"])
+    async def ready() -> dict[str, str]:
+        return {"status": "ready"}
+
+    extraction_in_progress = False
+
+    @app.post(
+        "/v1/extract",
+        tags=["Internal extraction"],
+        openapi_extra={
+            "requestBody": {
+                "required": True,
+                "content": {
+                    media: {"schema": {"type": "string", "format": "binary"}}
+                    for media in sorted(MEDIA_TYPES)
+                },
+            }
+        },
+    )
+    async def extract(request: Request) -> Response:
+        nonlocal extraction_in_progress
+        if not extraction_token:
+            return error_response(request, 503)
+        credentials = request.headers.get("authorization", "").encode("utf-8")
+        if not hmac.compare_digest(credentials, f"Bearer {extraction_token}".encode("utf-8")):
+            return error_response(request, 401)
+        media_type = request.headers.get("content-type", "")
+        if (
+            media_type not in MEDIA_TYPES
+            or request.headers.get("content-encoding", "identity") != "identity"
+        ):
+            return error_response(request, 415)
+        if extraction_in_progress:
+            return error_response(request, 503, {"Retry-After": "2"})
+
+        extraction_in_progress = True
+        try:
+            data = bytearray()
+            try:
+                async with asyncio.timeout(15):
+                    async for chunk in request.stream():
+                        if len(chunk) + len(data) > MAX_BYTES:
+                            return error_response(request, 413)
+                        data.extend(chunk)
+            except TimeoutError:
+                return error_response(request, 503)
+            return JSONResponse(await asyncio.to_thread(run_extractor, media_type, bytes(data)))
+        finally:
+            extraction_in_progress = False
+
+    return app
