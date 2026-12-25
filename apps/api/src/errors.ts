@@ -12,6 +12,10 @@ const errors = {
   403: { code: 'FORBIDDEN', message: 'The request origin is not allowed.' },
   404: { code: 'NOT_FOUND', message: 'Route not found.' },
   405: { code: 'METHOD_NOT_ALLOWED', message: 'Method not allowed.' },
+  409: {
+    code: 'ANALYSIS_CONFLICT',
+    message: 'The analysis cannot perform this operation in its current state.',
+  },
   413: { code: 'PAYLOAD_TOO_LARGE', message: 'The request body is too large.' },
   415: {
     code: 'UNSUPPORTED_MEDIA_TYPE',
@@ -26,8 +30,12 @@ const errors = {
   503: { code: 'SERVICE_UNAVAILABLE', message: 'The service is unavailable.' },
 } as const
 
-export function sendError(response: Response, status: keyof typeof errors) {
+export function sendError(
+  response: Response,
+  status: keyof typeof errors,
+  details: { code: string; message: string } = errors[status],
+) {
   response.status(status).json({
-    error: { ...errors[status], requestId: response.get('X-Request-ID') },
+    error: { ...details, requestId: response.get('X-Request-ID') },
   })
 }

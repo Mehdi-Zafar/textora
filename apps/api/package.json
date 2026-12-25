@@ -3,15 +3,27 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./analysis-runtime": {
+      "types": "./dist/analysis-runtime.d.ts",
+      "default": "./dist/analysis-runtime.js"
+    },
+    "./discovery-runtime": {
+      "types": "./dist/discovery-runtime.d.ts",
+      "default": "./dist/discovery-runtime.js"
+    }
+  },
   "scripts": {
     "build": "npm run db:generate && tsc -p tsconfig.json",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
+    "admin:access": "node --env-file-if-exists=../../.env dist/admin-cli.js",
     "start": "node --env-file-if-exists=../../.env dist/server.js",
     "test": "npm run build && node --test tests/*.test.mjs",
     "typecheck": "npm run db:generate && tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@expo-google-fonts/noto-sans": "0.4.2",
     "@node-rs/argon2": "2.2.2",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
@@ -19,12 +31,16 @@
     "cookie": "2.0.2",
     "express": "5.3.0",
     "express-rate-limit": "8.7.5",
+    "fontkit": "3.1.1",
+    "pdfkit": "0.21.0",
     "pino": "10.4.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/busboy": "1.5.4",
     "@types/express": "5.0.6",
+    "@types/fontkit": "2.0.9",
+    "@types/pdfkit": "0.17.7",
     "prisma": "7.10.1",
     "supertest": "7.3.2"
   }

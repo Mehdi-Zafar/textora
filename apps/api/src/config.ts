@@ -50,6 +50,20 @@ const storagePath = z
       (!within(repositoryRoot, path) || within(dataRoot, path)),
   )
 
+const optIn = z
+  .enum(['true', 'false'])
+  .default('false')
+  .transform((value) => value === 'true')
+
+function budget(maximum: number) {
+  return z
+    .string()
+    .regex(/^[1-9]\d*$/)
+    .default(String(maximum))
+    .transform(Number)
+    .pipe(z.number().int().min(1).max(maximum))
+}
+
 const schema = z.object({
   API_HOST: z
     .string()
@@ -82,6 +96,34 @@ const schema = z.object({
       .regex(/^[A-Za-z0-9_-]{32,256}$/)
       .optional(),
   ),
+  TEXTORA_SEMANTIC_INDEX_ENABLED: optIn,
+  TEXTORA_CONNECTED_DISCOVERY: optIn,
+  TEXTORA_CROSSREF_ENABLED: optIn,
+  TEXTORA_OPENALEX_ENABLED: optIn,
+  TEXTORA_OPENALEX_FREE_KEY: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{8,128}$/)
+      .optional(),
+  ),
+  TEXTORA_EUROPE_PMC_ENABLED: optIn,
+  TEXTORA_SEARXNG_URL: z.preprocess(
+    (value) =>
+      value === ''
+        ? undefined
+        : typeof value === 'string'
+          ? value.replace(/\/$/u, '')
+          : value,
+    webOrigin.optional(),
+  ),
+  TEXTORA_CROSSREF_MAILTO: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.email().max(254).optional(),
+  ),
+  TEXTORA_DISCOVERY_REQUESTS_PER_PROVIDER: budget(3),
+  TEXTORA_DISCOVERY_CANDIDATES_PER_REQUEST: budget(10),
+  TEXTORA_DISCOVERY_TIMEOUT_MS: budget(45_000),
 })
 
 export class ConfigurationError extends Error {
@@ -107,6 +149,12 @@ export function loadConfig(environment: NodeJS.ProcessEnv) {
     TEXTORA_STORAGE_DIR: storageDir,
     ANALYSIS_SERVICE_URL: analysisUrl,
     TEXTORA_ANALYSIS_TOKEN: analysisToken,
+    TEXTORA_CONNECTED_DISCOVERY: discoveryEnabled,
+    TEXTORA_CROSSREF_ENABLED: crossrefEnabled,
+    TEXTORA_CROSSREF_MAILTO: crossrefMailto,
+    TEXTORA_DISCOVERY_REQUESTS_PER_PROVIDER: requestsPerProvider,
+    TEXTORA_DISCOVERY_CANDIDATES_PER_REQUEST: candidatesPerRequest,
+    TEXTORA_DISCOVERY_TIMEOUT_MS: timeoutMs,
   } = result.data
   return {
     host,
@@ -117,5 +165,17 @@ export function loadConfig(environment: NodeJS.ProcessEnv) {
     storageDir,
     analysisUrl,
     analysisToken,
+    semanticIndexEnabled: result.data.TEXTORA_SEMANTIC_INDEX_ENABLED,
+    discovery: {
+      enabled: discoveryEnabled,
+      crossref: { enabled: crossrefEnabled, mailto: crossrefMailto },
+      openAlex: {
+        enabled: result.data.TEXTORA_OPENALEX_ENABLED,
+        key: result.data.TEXTORA_OPENALEX_FREE_KEY,
+      },
+      europePmc: result.data.TEXTORA_EUROPE_PMC_ENABLED,
+      searxngUrl: result.data.TEXTORA_SEARXNG_URL,
+      limits: { requestsPerProvider, candidatesPerRequest, timeoutMs },
+    },
   }
 }

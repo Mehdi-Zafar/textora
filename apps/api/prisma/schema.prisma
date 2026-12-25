@@ -10,12 +10,53 @@ datasource db {
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  email        String    @unique
-  passwordHash String
-  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
-  sessions     Session[]
-  documents    Document[]
+  id              String           @id @default(uuid()) @db.Uuid
+  email           String           @unique
+  passwordHash    String
+  isAdmin         Boolean          @default(false)
+  displayName     String?          @db.VarChar(80)
+  recoveryHash    String?          @db.Char(64)
+  deletionStartedAt DateTime?      @db.Timestamptz(3)
+  analysisNotifications Boolean    @default(false)
+  notificationsSince DateTime?     @db.Timestamptz(3)
+  notificationsReadAt DateTime?    @db.Timestamptz(3)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  sessions        Session[]
+  documents       Document[]
+  sourceDocuments SourceDocument[]
+  analysisJobs    AnalysisJob[]
+  libraryLabels   LibraryLabel[]
+  analysisBatches AnalysisBatch[]
+  adminRoleEvents AdminRoleEvent[]
+}
+
+enum AdminRoleAction {
+  GRANTED
+  REVOKED
+}
+
+model AdminRoleEvent {
+  id        Int             @id @default(autoincrement())
+  action    AdminRoleAction
+  subjectId String?         @db.Uuid
+  subject   User?           @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  createdAt DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt, id])
+  @@index([subjectId])
+}
+
+model WorkerHeartbeat {
+  service    String   @id @db.VarChar(24)
+  observedAt DateTime @default(now()) @db.Timestamptz(3)
+  redisReady Boolean
+  dispatched Boolean
+}
+
+model ProviderObservation {
+  provider   String   @id @db.VarChar(24)
+  status     String   @db.VarChar(24)
+  observedAt DateTime @default(now()) @db.Timestamptz(3)
 }
 
 enum DocumentState {
@@ -32,22 +73,65 @@ model Document {
   state     DocumentState     @default(STAGING)
   createdAt DateTime          @default(now()) @db.Timestamptz(3)
   versions  DocumentVersion[]
+  versionUploads DocumentVersionUpload[]
+  labels    DocumentLabel[]
 
+  @@unique([id, ownerId])
   @@index([ownerId, state, createdAt])
+  @@index([ownerId, state, title, id])
+}
+
+enum LibraryLabelKind {
+  folder
+  tag
+}
+
+model LibraryLabel {
+  id      String           @id @default(uuid()) @db.Uuid
+  ownerId String           @db.Uuid
+  owner   User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  kind    LibraryLabelKind
+  name    String           @db.VarChar(80)
+  links   DocumentLabel[]
+
+  @@unique([id, ownerId, kind])
+  @@index([ownerId, kind, name])
+}
+
+model DocumentLabel {
+  documentId String           @db.Uuid
+  labelId    String           @db.Uuid
+  ownerId    String           @db.Uuid
+  kind       LibraryLabelKind
+  document   Document         @relation(fields: [documentId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  label      LibraryLabel     @relation(fields: [labelId, ownerId, kind], references: [id, ownerId, kind], onDelete: Cascade)
+
+  @@id([documentId, labelId])
+  @@index([labelId, ownerId, kind])
 }
 
 model DocumentVersion {
+  id                 String              @id @default(uuid()) @db.Uuid
+  documentId         String              @db.Uuid
+  document           Document            @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  number             Int
+  mediaType          String              @db.VarChar(127)
+  sizeBytes          Int
+  sha256             String              @db.Char(64)
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  extraction         DocumentExtraction?
+  analysisJobs       AnalysisJob[]
+  analysisReferences AnalysisReference[]
+
+  @@unique([documentId, number])
+}
+
+model DocumentVersionUpload {
   id         String   @id @default(uuid()) @db.Uuid
   documentId String   @db.Uuid
   document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
-  number     Int
-  mediaType  String   @db.VarChar(127)
-  sizeBytes  Int
-  sha256     String   @db.Char(64)
-  createdAt  DateTime @default(now()) @db.Timestamptz(3)
-  extraction DocumentExtraction?
 
-  @@unique([documentId, number])
+  @@index([documentId])
 }
 
 model DocumentExtraction {
@@ -58,6 +142,79 @@ model DocumentExtraction {
   result    Json
 }
 
+enum SourceOrigin {
+  LOCAL_FILE
+  PASTED_TEXT
+}
+
+model SourceDocument {
+  id                  String             @id @default(uuid()) @db.Uuid
+  ownerId             String             @db.Uuid
+  owner               User               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  text                String
+  textSha256          String             @db.Char(64)
+  extractionProfile   String             @db.VarChar(64)
+  segmentationProfile String             @db.VarChar(64)
+  indexProfile        String?            @db.VarChar(64)
+  createdAt           DateTime           @default(now()) @db.Timestamptz(3)
+  passages            SourcePassage[]
+  provenance          SourceProvenance[]
+  embeddingSets       SourceEmbeddingSet[]
+
+  @@unique([ownerId, textSha256, extractionProfile, segmentationProfile], map: "SourceDocument_owner_content_profiles_key")
+  @@index([ownerId, createdAt, id])
+}
+
+model SourcePassage {
+  sourceId   String         @db.Uuid
+  source     SourceDocument @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  ordinal    Int
+  startUtf16 Int
+  endUtf16   Int
+  terms      String[]       @default([])
+
+  @@id([sourceId, ordinal])
+  @@index([terms], type: Gin)
+}
+
+model SourceEmbeddingSet {
+  sourceId  String             @db.Uuid
+  source    SourceDocument     @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  profile   String             @db.VarChar(120)
+  truncated Boolean
+  windows   PassageEmbedding[]
+
+  @@id([sourceId, profile])
+}
+
+model PassageEmbedding {
+  sourceId   String                    @db.Uuid
+  profile    String                    @db.VarChar(120)
+  set        SourceEmbeddingSet        @relation(fields: [sourceId, profile], references: [sourceId, profile], onDelete: Cascade, map: "PassageEmbedding_set_fkey")
+  ordinal    Int
+  startUtf16 Int
+  endUtf16   Int
+  embedding Unsupported("vector(384)")
+
+  @@id([sourceId, profile, ordinal])
+}
+
+model SourceProvenance {
+  id          String         @id @default(uuid()) @db.Uuid
+  sourceId    String         @db.Uuid
+  source      SourceDocument @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  origin      SourceOrigin
+  title       String         @db.VarChar(255)
+  mediaType   String         @db.VarChar(127)
+  fileSha256  String?        @db.Char(64)
+  license     String?        @db.VarChar(255)
+  fingerprint String         @db.Char(64)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@unique([sourceId, fingerprint])
+  @@index([sourceId, id])
+}
+
 model Session {
   tokenHash String   @id @db.Char(64)
   userId    String   @db.Uuid
@@ -66,4 +223,114 @@ model Session {
   expiresAt DateTime @db.Timestamptz(3)
 
   @@index([userId, expiresAt])
+}
+
+enum AnalysisJobState {
+  QUEUED
+  PREPARING
+  COMPARING
+  SCORING
+  COMPLETE
+  PARTIAL
+  FAILED
+  CANCELED
+}
+
+model AnalysisJob {
+  id               String              @id @default(uuid()) @db.Uuid
+  ownerId          String              @db.Uuid
+  owner            User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  versionId        String              @db.Uuid
+  version          DocumentVersion     @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  sourceIds        String[]            @db.Uuid
+  settings         Json
+  connected        Json?
+  state            AnalysisJobState    @default(QUEUED)
+  generation       Int                 @default(0)
+  attempt          Int                 @default(0)
+  processedSources Int                 @default(0)
+  reason           String?             @db.VarChar(48)
+  leaseUntil       DateTime?           @db.Timestamptz(3)
+  availableAt      DateTime            @default(now()) @db.Timestamptz(3)
+  createdAt        DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @db.Timestamptz(3)
+  report           SimilarityReport?
+  references       AnalysisReference[]
+
+  @@index([ownerId, state])
+  @@index([ownerId, createdAt, id])
+  @@index([state, availableAt, createdAt])
+  @@index([state, leaseUntil])
+  @@index([versionId])
+}
+
+model AnalysisReference {
+  jobId     String          @db.Uuid
+  job       AnalysisJob     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  versionId String          @db.Uuid
+  version   DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+
+  @@id([jobId, versionId])
+  @@index([versionId])
+}
+
+model AnalysisBatch {
+  id          String   @db.Uuid
+  ownerId     String   @db.Uuid
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  fingerprint String   @db.Char(64)
+  outcomes    Json
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([ownerId, id])
+}
+
+model SimilarityReport {
+  jobId                  String                  @id @db.Uuid
+  job                    AnalysisJob             @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  payload                Json
+  createdAt              DateTime                @default(now()) @db.Timestamptz(3)
+  referenceVerifications ReferenceVerification[]
+  shares                 ReportShare[]
+}
+
+model ReportShare {
+  id        String           @id @default(uuid()) @db.Uuid
+  jobId     String           @db.Uuid
+  report    SimilarityReport @relation(fields: [jobId], references: [jobId], onDelete: Cascade)
+  tokenHash String           @unique @db.Char(64)
+  summary   Json
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime         @db.Timestamptz(3)
+
+  @@index([jobId, expiresAt])
+}
+
+model ReferenceVerification {
+  jobId          String           @db.Uuid
+  report         SimilarityReport @relation(fields: [jobId], references: [jobId], onDelete: Cascade)
+  referenceIndex Int
+  result         Json
+
+  @@id([jobId, referenceIndex])
+}
+
+model DiscoveryQuota {
+  provider  String   @id
+  spent     Int
+  windowEnd DateTime @db.Timestamptz(3)
+  nextAt    DateTime @db.Timestamptz(3)
+}
+
+model ExternalSourceCache {
+  url               String   @id
+  text              String
+  textSha256        String   @db.Char(64)
+  contentSha256     String   @db.Char(64)
+  license           String
+  extractionProfile String
+  retrievedAt       DateTime @db.Timestamptz(3)
+  expiresAt         DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
 }

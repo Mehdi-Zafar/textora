@@ -1,0 +1,8 @@
+{
+  "status": "unavailable",
+  "reason": "independent-evaluation-pending",
+  "model": "Tamarillo Tiny INT8",
+  "revision": "acfef1ee789731ef2d292f3b1e3bedb1f5f2ec07",
+  "profile": "english-passages-v1",
+  "evaluation": { "status": "blocked", "releaseEligible": false }
+}

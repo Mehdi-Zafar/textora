@@ -41,6 +41,18 @@ function assertError(response, status) {
 }
 
 test('configuration defaults to loopback and accepts valid overrides', () => {
+  const discovery = {
+    enabled: false,
+    crossref: { enabled: false, mailto: undefined },
+    openAlex: { enabled: false, key: undefined },
+    europePmc: false,
+    searxngUrl: undefined,
+    limits: {
+      requestsPerProvider: 3,
+      candidatesPerRequest: 10,
+      timeoutMs: 45_000,
+    },
+  }
   assert.deepEqual(loadConfig({}), {
     host: '127.0.0.1',
     port: 3000,
@@ -50,6 +62,8 @@ test('configuration defaults to loopback and accepts valid overrides', () => {
     storageDir: undefined,
     analysisUrl: undefined,
     analysisToken: undefined,
+    semanticIndexEnabled: false,
+    discovery,
   })
   assert.deepEqual(
     loadConfig({
@@ -57,6 +71,7 @@ test('configuration defaults to loopback and accepts valid overrides', () => {
       API_PORT: '65535',
       TEXTORA_LOG_LEVEL: 'warn',
       TEXTORA_STORAGE_DIR: './data/private',
+      TEXTORA_SEMANTIC_INDEX_ENABLED: 'true',
     }),
     {
       host: '::1',
@@ -66,6 +81,8 @@ test('configuration defaults to loopback and accepts valid overrides', () => {
       databaseUrl: undefined,
       analysisUrl: undefined,
       analysisToken: undefined,
+      semanticIndexEnabled: true,
+      discovery,
       storageDir: fileURLToPath(
         new URL('../../../data/private', import.meta.url),
       ),

@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { citationData } from './citation-data.js'
+import { writingAnalysis } from './writing-analysis.js'
 import type { Prisma } from './generated/prisma/client.js'
 
 export const documentMediaType = z.enum([
@@ -23,6 +25,8 @@ const extractedText = z
 const extractionSchema = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('ready'),
+    articleLicense: z.string().max(100).optional(),
+    articleId: z.string().max(14).optional(),
     profile,
     text: extractedText,
     normalizedText: extractedText,
@@ -37,6 +41,8 @@ const extractionSchema = z.discriminatedUnion('status', [
       .max(100_000),
     quotations: spans,
     citations: spans,
+    citationExtraction: citationData.optional(),
+    writingAnalysis: writingAnalysis.optional(),
     bibliography: span.nullable(),
     statistics,
   }),
@@ -52,8 +58,9 @@ export type SavedExtraction =
   | Extract<Extraction, { status: 'ready' | 'no_text' }>
   | { status: 'empty' | 'encrypted'; profile: typeof profile.value }
 export type ExtractDocument = (
-  type: z.infer<typeof documentMediaType>,
+  type: z.infer<typeof documentMediaType> | 'application/vnd.textora.jats+xml',
   bytes: Buffer,
+  signal?: AbortSignal,
 ) => Promise<Extraction>
 
 export class ExtractionUnavailable extends Error {}
@@ -62,13 +69,16 @@ export function extractionClient(
   origin: string,
   token: string,
 ): ExtractDocument {
-  return async (type, bytes) => {
+  return async (type, bytes, signal) => {
     try {
       const response = await fetch(`${origin}/v1/extract`, {
         method: 'POST',
         headers: { 'Content-Type': type, Authorization: `Bearer ${token}` },
         body: new Uint8Array(bytes),
-        signal: AbortSignal.timeout(16_000),
+        signal: AbortSignal.any([
+          AbortSignal.timeout(16_000),
+          ...(signal ? [signal] : []),
+        ]),
         redirect: 'error',
       })
       if (!response.ok || !response.body) {
