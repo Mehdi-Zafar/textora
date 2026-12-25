@@ -1,0 +1,348 @@
+{
+  "gatePassed": true,
+  "python": "3.13.5",
+  "system": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+  "affinityLogicalCpus": 4,
+  "analysisProcesses": 1,
+  "corpusSha256": "45dbbb473e893d99b0bdd3dfac2c05353efd69d26228dff70c559d29d1ce38b1",
+  "engineSha256": {
+    "exact": "02e8e776d99cb613290c286043f7dcbeb6e9806ca37a8af023a060da5791a36a",
+    "near_exact": "12bd0516bc021a755096748b82a09e57c506da317e776024b1f36f92b3c40323"
+  },
+  "profiles": ["exact-alignment-v2", "near-exact-alignment-v1"],
+  "bootstrapSeed": 71295,
+  "development": {
+    "exact": {
+      "tokenCounts": [7, 0, 0],
+      "tokenMicro": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "documentMacro": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "tokenMicroF1CI95": [1, 1.0],
+      "spanCounts": [1, 0, 0],
+      "span": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    },
+    "nearExact": {
+      "tokenCounts": [11, 0, 0],
+      "tokenMicro": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "documentMacro": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "tokenMicroF1CI95": [1.0, 1.0],
+      "spanCounts": [1, 2, 0],
+      "span": {
+        "precision": 0.3333333333333333,
+        "recall": 1.0,
+        "f1": 0.5
+      }
+    },
+    "cleanDocuments": 1,
+    "falsePositiveDocuments": 0
+  },
+  "holdout": {
+    "exact": {
+      "tokenCounts": [56, 0, 0],
+      "tokenMicro": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "documentMacro": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "tokenMicroF1CI95": [1.0, 1.0],
+      "spanCounts": [7, 0, 0],
+      "span": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    },
+    "nearExact": {
+      "tokenCounts": [45, 0, 1],
+      "tokenMicro": {
+        "precision": 1.0,
+        "recall": 0.9782608695652174,
+        "f1": 0.989010989010989
+      },
+      "documentMacro": {
+        "precision": 1.0,
+        "recall": 0.9821428571428572,
+        "f1": 0.9907407407407407
+      },
+      "tokenMicroF1CI95": [0.9702970297029703, 1.0],
+      "spanCounts": [4, 6, 0],
+      "span": {
+        "precision": 0.4,
+        "recall": 1.0,
+        "f1": 0.5714285714285714
+      }
+    },
+    "cleanDocuments": 2,
+    "falsePositiveDocuments": 0
+  },
+  "cases": [
+    {
+      "id": "dev-terraces",
+      "slice": "exact",
+      "split": "development",
+      "totals": {
+        "exact": {
+          "tokens": [7, 0, 0],
+          "spans": [1, 0, 0]
+        },
+        "nearExact": {
+          "tokens": [0, 0, 0],
+          "spans": [0, 0, 0]
+        }
+      },
+      "issues": []
+    },
+    {
+      "id": "dev-kiln",
+      "slice": "substitution",
+      "split": "development",
+      "totals": {
+        "exact": {
+          "tokens": [0, 0, 0],
+          "spans": [0, 0, 0]
+        },
+        "nearExact": {
+          "tokens": [11, 0, 0],
+          "spans": [1, 2, 0]
+        }
+      },
+      "issues": [
+        {
+          "source": "kiln",
+          "type": "nearExact",
+          "tokens": [11, 0, 0],
+          "spans": [1, 2, 0]
+        }
+      ]
+    },
+    {
+      "id": "dev-atlas",
+      "slice": "unrelated",
+      "split": "development",
+      "totals": {
+        "exact": {
+          "tokens": [0, 0, 0],
+          "spans": [0, 0, 0]
+        },
+        "nearExact": {
+          "tokens": [0, 0, 0],
+          "spans": [0, 0, 0]
+        }
+      },
+      "issues": []
+    },
+    {
+      "id": "holdout-archive",
+      "slice": "exact-partial",
+      "split": "holdout",
+      "totals": {
+        "exact": {
+          "tokens": [10, 0, 0],
+          "spans": [1, 0, 0]
+        },
+        "nearExact": {
+          "tokens": [0, 0, 0],
+          "spans": [0, 0, 0]
+        }
+      },
+      "issues": []
+    },
+    {
+      "id": "holdout-marsh",
+      "slice": "substitutions",
+      "split": "holdout",
+      "totals": {
+        "exact": {
+          "tokens": [0, 0, 0],
+          "spans": [0, 0, 0]
+        },
+        "nearExact": {
+          "tokens": [11, 0, 0],
+          "spans": [1, 2, 0]
+        }
+      },
+      "issues": [
+        {
+          "source": "marsh",
+          "type": "nearExact",
+          "tokens": [11, 0, 0],
+          "spans": [1, 2, 0]
+        }
+      ]
+    },
+    {
+      "id": "holdout-lenses",
+      "slice": "insertion",
+      "split": "holdout",
+      "totals": {
+        "exact": {
+          "tokens": [0, 0, 0],
+          "spans": [0, 0, 0]
+        },
+        "nearExact": {
+          "tokens": [10, 0, 0],
+          "spans": [1, 2, 0]
+        }
+      },
+      "issues": [
+        {
+          "source": "lenses",
+          "type": "nearExact",
+          "tokens": [10, 0, 0],
+          "spans": [1, 2, 0]
+        }
+      ]
+    },
+    {
+      "id": "holdout-garden",
+      "slice": "deletion",
+      "split": "holdout",
+      "totals": {
+        "exact": {
+          "tokens": [5, 0, 0],
+          "spans": [1, 0, 0]
+        },
+        "nearExact": {
+          "tokens": [11, 0, 0],
+          "spans": [1, 2, 0]
+        }
+      },
+      "issues": [
+        {
+          "source": "garden",
+          "type": "nearExact",
+          "tokens": [11, 0, 0],
+          "spans": [1, 2, 0]
+        }
+      ]
+    },
+    {
+      "id": "holdout-train",
+      "slice": "reorder",
+      "split": "holdout",
+      "totals": {
+        "exact": {
+          "tokens": [9, 0, 0],
+          "spans": [1, 0, 0]
+        },
+        "nearExact": {
+          "tokens": [13, 0, 1],
+          "spans": [1, 0, 0]
+        }
+      },
+      "issues": [
+        {
+          "source": "train",
+          "type": "nearExact",
+          "tokens": [13, 0, 1],
+          "spans": [1, 0, 0]
+        }
+      ]
+    },
+    {
+      "id": "holdout-museum",
+      "slice": "overlap-quotes-bibliography",
+      "split": "holdout",
+      "totals": {
+        "exact": {
+          "tokens": [32, 0, 0],
+          "spans": [4, 0, 0]
+        },
+        "nearExact": {
+          "tokens": [0, 0, 0],
+          "spans": [0, 0, 0]
+        }
+      },
+      "issues": []
+    },
+    {
+      "id": "holdout-gulls",
+      "slice": "unrelated",
+      "split": "holdout",
+      "totals": {
+        "exact": {
+          "tokens": [0, 0, 0],
+          "spans": [0, 0, 0]
+        },
+        "nearExact": {
+          "tokens": [0, 0, 0],
+          "spans": [0, 0, 0]
+        }
+      },
+      "issues": []
+    },
+    {
+      "id": "holdout-dunes",
+      "slice": "shared-terminology",
+      "split": "holdout",
+      "totals": {
+        "exact": {
+          "tokens": [0, 0, 0],
+          "spans": [0, 0, 0]
+        },
+        "nearExact": {
+          "tokens": [0, 0, 0],
+          "spans": [0, 0, 0]
+        }
+      },
+      "issues": []
+    }
+  ],
+  "operationalSmoke": {
+    "state": "COMPLETE",
+    "sources": 20,
+    "seconds": 28.2784832,
+    "combinedSampledRssBytes": 219336704,
+    "samples": 9
+  },
+  "performance": {
+    "submittedWords": 5000,
+    "sourceWords": [
+      5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000,
+      5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000
+    ],
+    "warmSeconds": [
+      5.169701300008455, 4.057842499983963, 4.115216000005603, 4.72845879997476,
+      4.1027888000244275, 4.218140700017102, 3.905552100011846,
+      3.866210800013505, 3.8766787000058684, 4.2260411999886855,
+      4.211435499979416, 4.464074299990898, 4.303991299995687, 4.09006099999533,
+      4.336306799988961, 4.112568500015186, 4.6029488000203855,
+      3.7091808000113815, 3.7796388000133447, 5.103633099992294,
+      3.9898461000120733, 4.734718199993949, 3.8787963000067975,
+      3.787129200005438, 4.102519799984293, 3.9436445999890566,
+      4.692597100016428, 4.193707200000063, 9.02343169998494, 5.100232900003903
+    ],
+    "coldProcessImportSeconds": 0.37158089998411015,
+    "txtExtractionSeconds": 0.6304264000209514,
+    "sourceBigramIndexSeconds": 0.01107360000605695,
+    "firstJobSeconds": 3.7891215999843553,
+    "p50Seconds": 4.154461600002833,
+    "p95Seconds": 5.169701300008455,
+    "peakRssBytes": 43835392
+  }
+}

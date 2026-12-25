@@ -1,0 +1,248 @@
+{
+  "version": "local-similarity-fixtures-v1",
+  "license": "Apache-2.0 (original texts)",
+  "cases": [
+    {
+      "id": "dev-terraces",
+      "split": "development",
+      "slice": "exact",
+      "submitted": "Notes describe how villagers restore stone terraces along mountain paths today.",
+      "sources": [
+        {
+          "id": "terraces",
+          "text": "Villagers restore stone terraces along mountain paths in spring.",
+          "exact": [
+            {
+              "submitted": [3, 10],
+              "source": [0, 7]
+            }
+          ],
+          "nearExact": []
+        }
+      ]
+    },
+    {
+      "id": "dev-kiln",
+      "split": "development",
+      "slice": "substitution",
+      "submitted": "Ceramic artists inspect warm tiles beside the cooling kiln every morning.",
+      "sources": [
+        {
+          "id": "kiln",
+          "text": "Ceramic artists inspect glazed tiles beside the drying kiln every morning.",
+          "exact": [],
+          "nearExact": [
+            {
+              "submitted": [0, 11],
+              "source": [0, 11]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dev-atlas",
+      "split": "development",
+      "slice": "unrelated",
+      "submitted": "Cartographers recorded coastal inlets with a hand drawn atlas.",
+      "sources": [
+        {
+          "id": "dev-weather",
+          "text": "A severe thunderstorm drenched the orchards before sunset.",
+          "exact": [],
+          "nearExact": []
+        }
+      ]
+    },
+    {
+      "id": "holdout-archive",
+      "split": "holdout",
+      "slice": "exact-partial",
+      "submitted": "📚 Summary. Café volunteers catalogue fragile letters in the archive each winter. Conclusion.",
+      "sources": [
+        {
+          "id": "archive",
+          "text": "CAFE\u0301 volunteers catalogue fragile letters in the archive each winter before inventory.",
+          "exact": [
+            {
+              "submitted": [1, 11],
+              "source": [0, 10]
+            }
+          ],
+          "nearExact": []
+        },
+        {
+          "id": "archive-distractor",
+          "text": "Several archives sell stationery beside the university entrance.",
+          "exact": [],
+          "nearExact": []
+        }
+      ]
+    },
+    {
+      "id": "holdout-marsh",
+      "split": "holdout",
+      "slice": "substitutions",
+      "submitted": "Field teams sample marsh water near sheltered banks after autumn rainfall.",
+      "sources": [
+        {
+          "id": "marsh",
+          "text": "Field teams sample river water near exposed banks after autumn rainfall.",
+          "exact": [],
+          "nearExact": [
+            {
+              "submitted": [0, 11],
+              "source": [0, 11]
+            }
+          ]
+        },
+        {
+          "id": "marsh-distractor",
+          "text": "Field teams operate an outdoor kiosk selling local maps and binoculars.",
+          "exact": [],
+          "nearExact": []
+        }
+      ]
+    },
+    {
+      "id": "holdout-lenses",
+      "split": "holdout",
+      "slice": "insertion",
+      "submitted": "Opticians polish glass lenses slowly inside a sealed cabinet after calibration.",
+      "sources": [
+        {
+          "id": "lenses",
+          "text": "Opticians polish glass lenses inside a sealed cabinet before calibration.",
+          "exact": [],
+          "nearExact": [
+            {
+              "submitted": [0, 11],
+              "source": [0, 10],
+              "submittedOnly": [4]
+            }
+          ]
+        },
+        {
+          "id": "lenses-distractor",
+          "text": "Glass lenses refract incident rays and magnify distant objects.",
+          "exact": [],
+          "nearExact": []
+        }
+      ]
+    },
+    {
+      "id": "holdout-garden",
+      "split": "holdout",
+      "slice": "deletion",
+      "submitted": "Gardeners measure nightly soil temperatures using digital sensors beneath tomato beds.",
+      "sources": [
+        {
+          "id": "garden",
+          "text": "Gardeners measure nightly soil temperatures by using digital sensors beneath pepper beds.",
+          "exact": [
+            {
+              "submitted": [0, 5],
+              "source": [0, 5]
+            }
+          ],
+          "nearExact": [
+            {
+              "submitted": [0, 11],
+              "source": [0, 12]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "holdout-train",
+      "split": "holdout",
+      "slice": "reorder",
+      "submitted": "Station crews inspect freight cars before dawn and record engine readings beside platform gates.",
+      "sources": [
+        {
+          "id": "train",
+          "text": "Station crews inspect cars freight before dawn and record engine readings beside platform gates.",
+          "exact": [
+            {
+              "submitted": [5, 14],
+              "source": [5, 14]
+            }
+          ],
+          "nearExact": [
+            {
+              "submitted": [0, 14],
+              "source": [0, 14]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "holdout-museum",
+      "split": "holdout",
+      "slice": "overlap-quotes-bibliography",
+      "submitted": "“Museum staff examine carved panels before mounting new displays.”\n\nReferences\nMuseum staff examine carved panels before mounting new displays.",
+      "sources": [
+        {
+          "id": "museum-a",
+          "text": "Museum staff examine carved panels before mounting new displays.",
+          "exact": [
+            {
+              "submitted": [0, 9],
+              "source": [0, 9]
+            },
+            {
+              "submitted": [10, 19],
+              "source": [0, 9]
+            }
+          ],
+          "nearExact": []
+        },
+        {
+          "id": "museum-b",
+          "text": "Teams examine carved panels before mounting new displays today.",
+          "exact": [
+            {
+              "submitted": [2, 9],
+              "source": [1, 8]
+            },
+            {
+              "submitted": [12, 19],
+              "source": [1, 8]
+            }
+          ],
+          "nearExact": []
+        }
+      ]
+    },
+    {
+      "id": "holdout-gulls",
+      "split": "holdout",
+      "slice": "unrelated",
+      "submitted": "Biologists tracked winter gulls bickering across a windswept headland.",
+      "sources": [
+        {
+          "id": "gulls-distractor",
+          "text": "A printer replaces cartridges when a warning light flashes.",
+          "exact": [],
+          "nearExact": []
+        }
+      ]
+    },
+    {
+      "id": "holdout-dunes",
+      "split": "holdout",
+      "slice": "shared-terminology",
+      "submitted": "Coastal survey maps indicate dune recovery following seasonal storms.",
+      "sources": [
+        {
+          "id": "dunes-distractor",
+          "text": "Seasonal storms disrupt ferry timetables along the remote coastal survey route.",
+          "exact": [],
+          "nearExact": []
+        }
+      ]
+    }
+  ]
+}

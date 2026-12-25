@@ -15,7 +15,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from .extraction import MAX_BYTES, MEDIA_TYPES, outcome
+from .assessment_worker import MAX_ASSESSMENT_BODY
+from .embedding_worker import MAX_EMBED_BODY
+from .exact import MAX_EXACT_BODY
+from .extraction import JATS, MAX_BYTES, MAX_JATS_BYTES, MEDIA_TYPES, outcome
 
 ERRORS = {
     401: ("UNAUTHORIZED", "Authentication required."),
@@ -42,11 +45,11 @@ def error_response(
     )
 
 
-def run_extractor(media_type: str, data: bytes) -> dict:
+def run_worker(module: str, data: bytes, *arguments: str) -> dict | None:
     environment = {key: os.environ[key] for key in ("SYSTEMROOT", "WINDIR") if key in os.environ}
     try:
         result = subprocess.run(
-            [sys.executable, "-B", "-m", "textora_analysis.extraction_worker", media_type],
+            [sys.executable, "-B", "-m", module, *arguments],
             input=data,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -56,15 +59,20 @@ def run_extractor(media_type: str, data: bytes) -> dict:
             check=True,
         )
     except subprocess.TimeoutExpired:
-        return outcome("limit")
+        return None
     except subprocess.CalledProcessError as error:
         if error.returncode < 0:
-            return outcome("limit")
+            return None
         raise
     return json.loads(result.stdout)
 
 
-def create_app(logger: logging.Logger, extraction_token: str = "") -> FastAPI:
+def create_app(
+    logger: logging.Logger,
+    extraction_token: str = "",
+    embedding_directory: Path | None = None,
+    assessment_directory: Path | None = None,
+) -> FastAPI:
     app = FastAPI(
         title="Textora Analysis",
         version="0.0.0",
@@ -124,7 +132,45 @@ def create_app(logger: logging.Logger, extraction_token: str = "") -> FastAPI:
     async def ready() -> dict[str, str]:
         return {"status": "ready"}
 
-    extraction_in_progress = False
+    analysis_in_progress = False
+
+    async def analyze(
+        request: Request,
+        media_types: set[str],
+        limit: int,
+        operation: Callable[[str, bytes], Response],
+    ) -> Response:
+        nonlocal analysis_in_progress
+        if not extraction_token:
+            return error_response(request, 503)
+        credentials = request.headers.get("authorization", "").encode("utf-8")
+        if not hmac.compare_digest(credentials, f"Bearer {extraction_token}".encode("utf-8")):
+            return error_response(request, 401)
+        media_type = request.headers.get("content-type", "").partition(";")[0].strip().lower()
+        if (
+            media_type not in media_types
+            or request.headers.get("content-encoding", "identity") != "identity"
+        ):
+            return error_response(request, 415)
+        if analysis_in_progress:
+            return error_response(request, 503, {"Retry-After": "2"})
+        if media_type == JATS:
+            limit = MAX_JATS_BYTES
+
+        analysis_in_progress = True
+        try:
+            data = bytearray()
+            try:
+                async with asyncio.timeout(15):
+                    async for chunk in request.stream():
+                        if len(chunk) + len(data) > limit:
+                            return error_response(request, 413)
+                        data.extend(chunk)
+            except TimeoutError:
+                return error_response(request, 503)
+            return await asyncio.to_thread(operation, media_type, bytes(data))
+        finally:
+            analysis_in_progress = False
 
     @app.post(
         "/v1/extract",
@@ -140,34 +186,69 @@ def create_app(logger: logging.Logger, extraction_token: str = "") -> FastAPI:
         },
     )
     async def extract(request: Request) -> Response:
-        nonlocal extraction_in_progress
-        if not extraction_token:
-            return error_response(request, 503)
-        credentials = request.headers.get("authorization", "").encode("utf-8")
-        if not hmac.compare_digest(credentials, f"Bearer {extraction_token}".encode("utf-8")):
-            return error_response(request, 401)
-        media_type = request.headers.get("content-type", "")
-        if (
-            media_type not in MEDIA_TYPES
-            or request.headers.get("content-encoding", "identity") != "identity"
-        ):
-            return error_response(request, 415)
-        if extraction_in_progress:
-            return error_response(request, 503, {"Retry-After": "2"})
+        def run_extractor(media: str, data: bytes) -> Response:
+            result = run_worker("textora_analysis.extraction_worker", data, media)
+            return JSONResponse(result if result is not None else outcome("limit"))
 
-        extraction_in_progress = True
-        try:
-            data = bytearray()
-            try:
-                async with asyncio.timeout(15):
-                    async for chunk in request.stream():
-                        if len(chunk) + len(data) > MAX_BYTES:
-                            return error_response(request, 413)
-                        data.extend(chunk)
-            except TimeoutError:
+        return await analyze(request, MEDIA_TYPES, MAX_BYTES, run_extractor)
+
+    async def match_texts(request: Request, mode: str) -> Response:
+        def run_comparison(_media: str, data: bytes) -> Response:
+            result = run_worker("textora_analysis.comparison_worker", data, mode)
+            if result is None:
                 return error_response(request, 503)
-            return JSONResponse(await asyncio.to_thread(run_extractor, media_type, bytes(data)))
-        finally:
-            extraction_in_progress = False
+            if result.get("status") == "invalid":
+                return error_response(request, 422)
+            if result.get("status") == "limit":
+                return error_response(request, 413)
+            return JSONResponse(result)
+
+        return await analyze(request, {"application/json"}, MAX_EXACT_BODY, run_comparison)
+
+    @app.post("/v1/exact", tags=["Internal matching"])
+    async def match_exact(request: Request) -> Response:
+        return await match_texts(request, "exact")
+
+    @app.post("/v1/near-exact", tags=["Internal matching"])
+    async def match_near_exact(request: Request) -> Response:
+        return await match_texts(request, "near-exact")
+
+    @app.post("/v1/word-ranges", tags=["Internal matching"])
+    async def word_ranges(request: Request) -> Response:
+        return await match_texts(request, "word-ranges")
+
+    @app.post("/v1/embeddings", tags=["Internal matching"])
+    async def embeddings(request: Request) -> Response:
+        def run_embeddings(_media: str, data: bytes) -> Response:
+            if embedding_directory is None:
+                return error_response(request, 503)
+            result = run_worker("textora_analysis.embedding_worker", data, str(embedding_directory))
+            if result is None or result.get("status") == "unavailable":
+                return error_response(request, 503)
+            if result.get("status") == "invalid":
+                return error_response(request, 422)
+            if result.get("status") == "limit":
+                return error_response(request, 413)
+            return JSONResponse(result)
+
+        return await analyze(request, {"application/json"}, MAX_EMBED_BODY, run_embeddings)
+
+    @app.post("/v1/ai-assessment", tags=["Internal experimental assessment"])
+    async def ai_assessment(request: Request) -> Response:
+        def run_assessment(_media: str, data: bytes) -> Response:
+            if assessment_directory is None:
+                return error_response(request, 503)
+            result = run_worker(
+                "textora_analysis.assessment_worker", data, str(assessment_directory)
+            )
+            if result is None or result.get("status") == "unavailable":
+                return error_response(request, 503)
+            if result.get("status") == "invalid":
+                return error_response(request, 422)
+            if result.get("status") == "limit":
+                return error_response(request, 413)
+            return JSONResponse(result)
+
+        return await analyze(request, {"application/json"}, MAX_ASSESSMENT_BODY, run_assessment)
 
     return app

@@ -1,0 +1,49 @@
+{
+  "profile": "english-embedding-feasibility-v1",
+  "license": "Apache-2.0",
+  "purpose": "Original English paraphrase and topic checks for selecting an embedding model in F01",
+  "cases": [
+    {
+      "id": "estuary",
+      "query": "The field team sampled salt concentrations after the tide reached its highest point.",
+      "related": "Soon after high water, the researchers measured the estuary's salinity.",
+      "hardNegative": "The field team measured salt concentrations before the incoming tide reached the estuary.",
+      "unrelated": "The museum archived several letters written during the railway strike."
+    },
+    {
+      "id": "curriculum",
+      "query": "Students who practiced retrieving definitions remembered more than those who reread notes.",
+      "related": "Recalling terms from memory improved retention relative to reviewing written notes.",
+      "hardNegative": "Rereading notes produced better definition recall than retrieval practice.",
+      "unrelated": "Market traders moved their stalls indoors during the storm."
+    },
+    {
+      "id": "traffic",
+      "query": "Removing curbside parking shortened bus travel times by clearing the lane at intersections.",
+      "related": "Buses made faster trips once parked cars no longer obstructed the approaches to junctions.",
+      "hardNegative": "The removal of bus lanes created more curbside parking but delayed trips at intersections.",
+      "unrelated": "A mixture of clay and sand filled the bottom of the planting tray."
+    },
+    {
+      "id": "archive",
+      "query": "The revised inventory grouped handwritten letters by recipient instead of by the date of writing.",
+      "related": "Archivists reorganized the correspondence by who received each letter, replacing the chronological arrangement.",
+      "hardNegative": "The archival inventory abandoned its recipient groups and ordered the handwritten letters by date.",
+      "unrelated": "The water pump switched off after its pressure gauge rose above the configured limit."
+    },
+    {
+      "id": "greenhouse",
+      "query": "Shading the greenhouse at midday reduced water loss from the leaves of the seedlings.",
+      "related": "Young plants transpired less when researchers screened the greenhouse from the strongest afternoon sun.",
+      "hardNegative": "Shading the greenhouse seedlings increased water loss because ventilation was restricted.",
+      "unrelated": "Local households paid the annual library fee at the start of September."
+    },
+    {
+      "id": "staging",
+      "query": "The restoration crew repaired the foundation before repainting the tower.",
+      "related": "The tower received fresh paint only after its base had been fixed.",
+      "hardNegative": "The crew repainted the tower, then began repairs to its foundation.",
+      "unrelated": "The instructor compared three ways to teach fraction addition."
+    }
+  ]
+}

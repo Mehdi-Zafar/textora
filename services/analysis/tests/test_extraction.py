@@ -123,6 +123,30 @@ def test_pdf_pages_encryption_empty_and_size_limits():
     assert extract(b"%PDF-1.3\nBad fixture\n%%EOF\n", PDF)["status"] == "invalid"
 
 
+def test_pdf_and_docx_preserve_citation_and_reference_coordinates():
+    for media, data in (
+        (PDF, pdf(["Read [1].", "References", "[1] A. Ross, Field notes."])),
+        (
+            DOCX,
+            docx(
+                "<w:p><w:r><w:t>Read [1].</w:t></w:r></w:p>"
+                "<w:p><w:r><w:t>References</w:t></w:r></w:p>"
+                "<w:p><w:r><w:t>[1] A. Ross, Field notes.</w:t></w:r></w:p>"
+            ),
+        ),
+    ):
+        result = extract(data, media)
+        structured = result["citationExtraction"]
+        text = result["text"].encode("utf-16-le")
+        for key, expected in [
+            ("citations", "[1]"),
+            ("references", "[1] A. Ross, Field notes."),
+        ]:
+            [record] = structured[key]
+            start, end = record["range"]
+            assert text[2 * start : 2 * end].decode("utf-16-le") == expected
+
+
 def test_preprocessing_spans_slice_original_in_javascript():
     source = "  Dr. Reid\treads Straße and oﬃce 📚. “A quote” [12].\r\n\r\nReferences\r\nDoe (2020).\r\nCafe\u0301 "
     result = extract(source.encode(), TXT)

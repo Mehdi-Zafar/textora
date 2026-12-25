@@ -1,0 +1,84 @@
+{
+  "profile": "europe-pmc-wetlands-e09-v1",
+  "selectedOn": "2026-12-19",
+  "selection": "Provider-indexed hosted open-access CC BY wetland articles dated 2024–2025. Queries are short title fragments selected from the metadata sample before running phrase searches.",
+  "cases": [
+    {
+      "id": "PMC12711441",
+      "phrase": "Habitat Diversity Sustains Ecosystem Functioning"
+    },
+    {
+      "id": "PMC12789212",
+      "phrase": "Soil Bacteriome Shifts along a Cultivation Gradient"
+    },
+    {
+      "id": "PMC12029417",
+      "phrase": "Soil Bacterial Community Characteristics and Functional Analysis"
+    },
+    {
+      "id": "PMC12627999",
+      "phrase": "the second largest wetland area of South America"
+    },
+    {
+      "id": "PMC12765246",
+      "phrase": "Dataset on soil microbial community composition"
+    },
+    {
+      "id": "PMC12628693",
+      "phrase": "Habitat transformation reshapes protistan community composition"
+    },
+    {
+      "id": "PMC12114076",
+      "phrase": "Seasonality and Vertical Structure of Microbial Communities"
+    },
+    {
+      "id": "PMC13247496",
+      "phrase": "emissions in coastal wetlands under restoration"
+    },
+    {
+      "id": "PMC12334924",
+      "phrase": "Comprehensive ecosystem analysis of two small urban wetlands"
+    },
+    {
+      "id": "PMC12158856",
+      "phrase": "Effects of Soil Properties and Seasonal Variations"
+    },
+    {
+      "id": "PMC12172040",
+      "phrase": "Linking Carbon Fluxes to Flooding Gradients"
+    },
+    {
+      "id": "PMC12973094",
+      "phrase": "Relating surface water dynamics in wetlands and lakes"
+    },
+    {
+      "id": "PMC12471810",
+      "phrase": "Sulfur Cycles and Microorganism Communities in Wetlands"
+    },
+    {
+      "id": "PMC12473994",
+      "phrase": "Mitigating the Effects of Substrate Enzyme and Ecological Processes"
+    },
+    {
+      "id": "PMC12259694",
+      "phrase": "Coexistence networks of soil methanogens"
+    },
+    {
+      "id": "PMC12337597",
+      "phrase": "Global complexities and challenges in the restoration"
+    },
+    {
+      "id": "PMC12561019",
+      "phrase": "in Constructed Wetlands Across Salinity Gradients"
+    },
+    { "id": "PMC12736605", "phrase": "Coastal Wetlands Using Synergistic" },
+    {
+      "id": "PMC12058987",
+      "phrase": "methylmercury formation and risk in subtropical wetlands"
+    },
+    {
+      "id": "PMC11946319",
+      "phrase": "Carbon Cycling in Wetlands Under the Shadow"
+    }
+  ]
+}

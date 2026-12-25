@@ -1,6 +1,7 @@
 import re
+from collections.abc import Iterator
 from io import BytesIO
-from xml.etree.ElementTree import ParseError
+from xml.etree.ElementTree import Element, ParseError
 from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile
 
 from defusedxml.common import DefusedXmlException
@@ -11,6 +12,7 @@ from pypdf.errors import LimitReachedError, PdfReadError
 from .preprocess import MAX_RANGES, MAX_TEXT, PROFILE, LimitExceeded, paragraph_ranges, preprocess
 
 MAX_BYTES = 10 * 1024 * 1024
+MAX_JATS_BYTES = 2 * 1024 * 1024
 MAX_ZIP_BYTES = 32 * 1024 * 1024
 MAX_XML_BYTES = 8 * 1024 * 1024
 MAX_PAGES = 100
@@ -19,7 +21,8 @@ MAX_RESPONSE_BYTES = 32 * 1024 * 1024
 TXT = "text/plain"
 PDF = "application/pdf"
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-MEDIA_TYPES = {TXT, PDF, DOCX}
+JATS = "application/vnd.textora.jats+xml"
+MEDIA_TYPES = {TXT, PDF, DOCX, JATS}
 MAIN_PART = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"
 CONTENT_TYPES = "{http://schemas.openxmlformats.org/package/2006/content-types}"
 RELATIONSHIPS = "{http://schemas.openxmlformats.org/package/2006/relationships}"
@@ -192,6 +195,110 @@ def read_pdf_pages(data: bytes) -> list[str] | None:
     return pages
 
 
+JATS_INLINE = {
+    "bold",
+    "italic",
+    "underline",
+    "monospace",
+    "sub",
+    "sup",
+    "small-caps",
+    "named-content",
+    "styled-content",
+    "ext-link",
+    "xref",
+}
+
+
+def jats_inline_text(element: Element) -> Iterator[str]:
+    yield element.text or ""
+    for child in element:
+        if child.tag in JATS_INLINE:
+            yield from jats_inline_text(child)
+        yield child.tail or ""
+
+
+def jats_paragraphs(section: Element) -> Iterator[str]:
+    for child in section:
+        if child.tag == "sec":
+            yield from jats_paragraphs(child)
+        elif child.tag == "p":
+            text = "".join(jats_inline_text(child)).strip()
+            if text:
+                yield text
+
+
+def jats_license(license_element: Element) -> str:
+    attribute = "{http://www.w3.org/1999/xlink}href"
+    if license_element.get("specific-use"):
+        raise ValueError("Conditional article rights")
+    links = [
+        link.get(attribute)
+        for link in license_element.findall("./license-p/ext-link")
+        if link.get("specific-use") is None
+        and re.match(r"https?://creativecommons\.org/", link.get(attribute, ""))
+    ]
+    direct = license_element.get(attribute)
+    refs = license_element.findall("{http://www.niso.org/schemas/ali/1.0/}license_ref")
+    for ref in refs:
+        # PMC can add a mining-specific tag alongside the publisher's general grant.
+        if ref.attrib and not (
+            ref.attrib == {"specific-use": "textmining", "content-type": "ccbylicense"}
+            and (direct or links)
+            and re.fullmatch(
+                r"https?://creativecommons\.org/licenses/by/(?:2\.0|2\.5|3\.0|4\.0)/?",
+                (ref.text or "").strip(),
+            )
+        ):
+            raise ValueError("Conditional article rights")
+    values = [direct, *links, *(ref.text for ref in refs)]
+    paths = set()
+    for value in filter(None, values):
+        match = re.fullmatch(
+            r"https?://creativecommons\.org/(licenses/by/(?:2\.0|2\.5|3\.0|4\.0)"
+            r"|publicdomain/zero/1\.0)/?",
+            value.strip(),
+        )
+        if not match:
+            raise ValueError("Article license is outside the retrieval policy")
+        paths.add(match[1])
+    if len(paths) != 1:
+        raise ValueError("Missing or conflicting article rights")
+    return "https://creativecommons.org/" + paths.pop() + "/"
+
+
+def jats_article(data: bytes) -> tuple[list[str], str, str]:
+    if len(data) > MAX_JATS_BYTES:
+        raise LimitExceeded()
+    # A JATS document can declare a public DTD. Never resolve it or allow entities.
+    article = fromstring(data, forbid_entities=True, forbid_external=True)
+    if article.tag == "pmc-articleset" and len(article) == 1:
+        article = article[0]
+    if article.tag != "article":
+        raise ValueError("Expected a single JATS article")
+    meta = article.find("./front/article-meta")
+    body = article.find("./body")
+    if meta is None or body is None:
+        raise ValueError("Missing article metadata or body")
+    ids = {
+        element.text.strip().removeprefix("PMC")
+        for element in meta.findall("article-id")
+        if element.text and element.get("pub-id-type") in {"pmc", "pmcid"}
+    }
+    if len(ids) != 1 or not re.fullmatch(r"[1-9][0-9]{0,10}", next(iter(ids))):
+        raise ValueError("Missing article identifier")
+    licenses = meta.findall("./permissions/license")
+    if len(licenses) != 1:
+        raise ValueError("Missing or ambiguous article rights")
+    license_url = jats_license(licenses[0])
+    parts = []
+    for paragraph in jats_paragraphs(body):
+        parts.append(paragraph)
+        if len(parts) > MAX_RANGES:
+            raise LimitExceeded()
+    return parts, license_url, "PMC" + next(iter(ids))
+
+
 def extract(data: bytes, media_type: str) -> dict:
     if len(data) > MAX_BYTES:
         return outcome("limit")
@@ -201,6 +308,7 @@ def extract(data: bytes, media_type: str) -> dict:
     try:
         pages = []
         headings = []
+        metadata = {}
         if media_type == PDF:
             parts = pdf_parts(data)
             if parts is None:
@@ -217,12 +325,16 @@ def extract(data: bytes, media_type: str) -> dict:
                 for (_, level), (start, end) in zip(parts, paragraphs, strict=True)
                 if level is not None and start < end
             ]
+        elif media_type == JATS:
+            parts, license_url, article_id = jats_article(data)
+            text, paragraphs = join_parts(parts, "\n\n")
+            metadata = {"articleLicense": license_url, "articleId": article_id}
         else:
             text = plain_text(data)
             paragraphs = paragraph_ranges(text)
         if not text.strip():
             return outcome("empty")
-        return {**outcome("ready"), **preprocess(text, paragraphs, pages, headings)}
+        return {**outcome("ready"), **preprocess(text, paragraphs, pages, headings), **metadata}
     except (LimitExceeded, LimitReachedError, MemoryError, RecursionError):
         return outcome("limit")
     except (

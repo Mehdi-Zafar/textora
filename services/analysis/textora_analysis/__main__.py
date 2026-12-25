@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 import uvicorn
 
@@ -22,7 +23,16 @@ def main() -> int:
         "service_configured", extra={"fields": {"host": settings.host, "port": settings.port}}
     )
     uvicorn.run(
-        create_app(logger, os.environ.get("TEXTORA_ANALYSIS_TOKEN", "")),
+        create_app(
+            logger,
+            os.environ.get("TEXTORA_ANALYSIS_TOKEN", ""),
+            Path(directory).resolve()
+            if (directory := os.environ.get("TEXTORA_EMBEDDING_MODEL_DIR"))
+            else None,
+            Path(assessment).resolve()
+            if (assessment := os.environ.get("TEXTORA_AI_ASSESSMENT_MODEL_DIR"))
+            else None,
+        ),
         host=settings.host,
         port=settings.port,
         access_log=False,

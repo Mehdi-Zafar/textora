@@ -1,6 +1,9 @@
 import re
 import unicodedata
 
+from .citations import citation_extraction
+from .writing import writing_analysis
+
 MAX_TEXT = 2_000_000
 MAX_WORDS = 50_000
 MAX_RANGES = 100_000
@@ -142,6 +145,8 @@ def preprocess(
 
     bibliography = BIBLIOGRAPHY.search(text)
     normalized, mapping = normalize(text, offsets)
+    citation_data = citation_extraction(text, offsets)
+    quotations = markers(QUOTE)
     return {
         "text": text,
         "normalizedText": normalized,
@@ -150,8 +155,12 @@ def preprocess(
         "sentences": sentences,
         "pages": [span(*page) for page in pages],
         "headings": [{"level": level, "range": span(start, end)} for level, start, end in headings],
-        "quotations": markers(QUOTE),
+        "quotations": quotations,
         "citations": markers(CITATION),
         "bibliography": span(bibliography.start(), len(text)) if bibliography else None,
+        "citationExtraction": citation_data,
+        "writingAnalysis": writing_analysis(
+            text, offsets, paragraph_spans, sentences, citation_data, quotations
+        ),
         "statistics": {"words": words, "characters": offsets[-1]},
     }

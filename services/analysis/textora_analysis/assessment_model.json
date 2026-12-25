@@ -1,0 +1,19 @@
+{
+  "id": "tamarillo-tiny-int8",
+  "repository": "Tamarillo/ai-text-forensics-guard-tiny-en",
+  "revision": "acfef1ee789731ef2d292f3b1e3bedb1f5f2ec07",
+  "license": "Apache-2.0",
+  "labels": ["human", "ai_generated"],
+  "weights": {
+    "path": "onnx/model_quantized.onnx",
+    "filename": "tamarillo-tiny-int8-model_quantized.onnx",
+    "bytes": 70426604,
+    "sha256": "956a4fa4616ac750a332d81304c208ceac7af9287384c88c727f741469b8b741"
+  },
+  "tokenizer": {
+    "path": "tokenizer.json",
+    "filename": "tamarillo-tiny-int8-tokenizer.json",
+    "bytes": 3583327,
+    "sha256": "c4d6854a74370769dcf674360468feb68f80d5c14ab4e9ebe388914f1e646a34"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "protocol": "h04-v1",
+  "status": "blocked",
+  "reason": "independent-corpus-unavailable",
+  "releaseEligible": false,
+  "independentHoldout": null
+}

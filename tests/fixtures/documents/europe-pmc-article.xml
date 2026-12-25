@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<article xmlns:xlink="http://www.w3.org/1999/xlink"
+         xmlns:ali="http://www.niso.org/schemas/ali/1.0/">
+  <front>
+    <article-meta>
+      <article-id pub-id-type="pmc">123456</article-id>
+      <title-group><article-title>Sheltered coastal wetlands</article-title></title-group>
+      <permissions>
+        <license xlink:href="https://creativecommons.org/licenses/by/3.0/">
+          <license-p>This synthetic fixture declares CC BY 3.0.</license-p>
+        </license>
+      </permissions>
+      <abstract><p>Abstract-only marker.</p></abstract>
+    </article-meta>
+  </front>
+  <body>
+    <p>Field notes 📚 describe <italic>sheltered coastal</italic> wetlands.</p>
+    <sec>
+      <title>Observations</title>
+      <p>Native sedges grow beside the inlet.</p>
+      <fig><caption><p>Figure-only marker.</p></caption></fig>
+      <table-wrap><caption><p>Table-only marker.</p></caption></table-wrap>
+      <disp-quote><p>Quoted material marker.</p></disp-quote>
+      <sec><p>Closing observations record stronger winds.</p></sec>
+    </sec>
+  </body>
+  <back><ref-list><p>References-only marker.</p></ref-list></back>
+</article>

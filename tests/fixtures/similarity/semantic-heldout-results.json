@@ -1,0 +1,1101 @@
+{
+  "sample": "textora-f05-paws-v1",
+  "datasetRevision": "161ece9501cf0a11f3e48bd356eaa82de46d6a09",
+  "datasetSha256": "ae342ff12bb84b84b95f468abf5db6cb7c7bd578271299fe9c99be75b8132f4d",
+  "policy": {
+    "profile": "minilm-fp32@1110a243fdf4706b3f48f1d95db1a4f5529b4d41/windows-v1",
+    "minimumCosine": 0.8,
+    "topK": 12,
+    "released": false
+  },
+  "python": "3.13.5",
+  "system": "Windows-11-10.0.26300-SP0",
+  "affinityLogicalCpus": 4,
+  "onnxThreads": 2,
+  "coldLoadMs": 336.5701999864541,
+  "peakRssBytes": 378224640,
+  "latencyMs": {
+    "p50": 13.213400001404807,
+    "p95": 22.595399990677834,
+    "samples": [
+      8.660799998324364, 22.595399990677834, 12.56399997510016,
+      7.222199987154454, 12.04829994821921, 8.668099995702505,
+      13.279099948704243, 11.959699972067028, 14.550500025507063,
+      14.88410000456497, 16.969699994660914, 17.00589997926727,
+      12.771100038662553, 11.646200029645115, 10.62030001776293,
+      9.79049998568371, 13.246299989987165, 13.004499953240156,
+      18.254399998113513, 18.342699971981347, 10.604399954900146,
+      7.947099977172911, 16.32590004010126, 8.201899996493012,
+      13.760300003923476, 21.501799987163395, 13.441499962937087,
+      7.696599990595132, 12.7949999878183, 11.601999984122813,
+      11.28380000591278, 14.872899977490306, 21.620299958158284,
+      25.579500012099743, 16.547300037927926, 12.761999969370663,
+      23.10859999852255, 18.564999976661056, 14.843400043901056,
+      14.871800027322024, 12.94039998902008, 9.00220003677532, 9.38450003741309,
+      12.436099990736693, 8.89410002855584, 10.601999994833022,
+      10.470099980011582, 9.204600006341934, 9.312699956353754,
+      9.352799970656633, 12.225299957208335, 15.199899964500219,
+      13.11970001552254, 11.11939997645095, 13.529499992728233,
+      10.29569999082014, 8.201599994208664, 14.164299995172769,
+      8.77239997498691, 9.556800010614097, 8.70290002785623, 13.12089996645227,
+      15.108800027519464, 7.753100013360381, 24.482400040142238,
+      19.114999973680824, 13.115900044795126, 24.976100015919656,
+      7.69990001572296, 10.381900006905198, 15.823699999600649,
+      12.835000001359731, 17.726399993989617, 20.67310002166778,
+      21.19460003450513, 16.265499987639487, 14.15980001911521,
+      16.267600003629923, 13.469800003804266, 21.555500046815723,
+      21.947500004898757, 19.328700029291213, 14.238599978853017,
+      14.042299997527152, 13.773699989542365, 8.369099989067763,
+      10.934600024484098, 11.999200040008873, 11.253100004978478,
+      10.578899993561208, 11.0763999982737, 9.184800030197948,
+      8.655099954921752, 10.393800039310008, 11.296899989247322,
+      12.688999995589256, 9.779700019862503, 15.495799947530031,
+      21.797699970193207, 10.182800004258752, 10.479899996425956,
+      18.091200035996735, 14.373600017279387, 8.079999999608845,
+      13.591799943242222, 15.661599987652153, 17.44859997415915,
+      12.299800000619143, 18.095900013577193, 15.240099979564548,
+      12.487799976952374, 24.063199991360307, 16.782500024419278,
+      14.916000014636666, 13.369299995247275, 13.18050001282245,
+      12.133100011851639, 14.411299955099821, 16.409199975896627,
+      18.474899989087135, 22.65649999026209, 14.23840003553778,
+      12.160799989942461, 14.051099948119372, 18.38349999161437,
+      14.079899992793798, 12.062699999660254, 14.773599978070706
+    ]
+  },
+  "queries": 128,
+  "coverage": 1.0,
+  "truncatedQueries": 0,
+  "truePositives": 63,
+  "falseNegatives": 1,
+  "hardFalsePositives": 64,
+  "unrelatedFalsePositives": 0,
+  "precision": 0.49606299212598426,
+  "recall": 0.984375,
+  "passed": false,
+  "results": [
+    {
+      "id": 3491,
+      "label": 0,
+      "pairCosine": 0.9938553086373498,
+      "unrelatedCosine": 0.033522278310843104,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3998,
+      "label": 0,
+      "pairCosine": 0.9945702489996961,
+      "unrelatedCosine": 0.09899378218328231,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6236,
+      "label": 1,
+      "pairCosine": 0.994117815630065,
+      "unrelatedCosine": -0.046326860470139515,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4829,
+      "label": 0,
+      "pairCosine": 0.9560554641625768,
+      "unrelatedCosine": -0.008339003419157833,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4266,
+      "label": 0,
+      "pairCosine": 0.9955510855213027,
+      "unrelatedCosine": 0.031216522572782922,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 7188,
+      "label": 0,
+      "pairCosine": 0.9550517551454291,
+      "unrelatedCosine": -0.015230449809886422,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6267,
+      "label": 1,
+      "pairCosine": 0.9689181460459249,
+      "unrelatedCosine": -0.13482795929639593,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 549,
+      "label": 1,
+      "pairCosine": 0.9941185817538282,
+      "unrelatedCosine": -0.12929726986773832,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3229,
+      "label": 0,
+      "pairCosine": 0.9894459270590319,
+      "unrelatedCosine": -0.13548971558319609,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5717,
+      "label": 0,
+      "pairCosine": 0.9841858859532594,
+      "unrelatedCosine": -0.04179907642033522,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4896,
+      "label": 1,
+      "pairCosine": 0.8818388097415578,
+      "unrelatedCosine": 0.15410807967713455,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 2261,
+      "label": 0,
+      "pairCosine": 0.9851822301912397,
+      "unrelatedCosine": 0.0700687200027179,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1293,
+      "label": 1,
+      "pairCosine": 0.970984100199749,
+      "unrelatedCosine": 0.05427822003772748,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1987,
+      "label": 1,
+      "pairCosine": 0.9823587978997618,
+      "unrelatedCosine": -0.042578034281274706,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 7487,
+      "label": 0,
+      "pairCosine": 0.989392061320096,
+      "unrelatedCosine": -0.014488111139140997,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6201,
+      "label": 0,
+      "pairCosine": 0.9980712114361833,
+      "unrelatedCosine": 0.013376911891203378,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6453,
+      "label": 0,
+      "pairCosine": 0.902549559436366,
+      "unrelatedCosine": 0.276070585857875,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6965,
+      "label": 0,
+      "pairCosine": 0.9965971222645139,
+      "unrelatedCosine": 0.04335620295611835,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1628,
+      "label": 0,
+      "pairCosine": 0.969565302580199,
+      "unrelatedCosine": 0.03263418597363755,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 7344,
+      "label": 0,
+      "pairCosine": 0.9919616693919991,
+      "unrelatedCosine": 0.13932552057554332,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6508,
+      "label": 0,
+      "pairCosine": 0.995977021236914,
+      "unrelatedCosine": 0.0791296218293466,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 7775,
+      "label": 0,
+      "pairCosine": 0.9683950040601492,
+      "unrelatedCosine": 0.1737022752563839,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3672,
+      "label": 1,
+      "pairCosine": 0.9725157044318867,
+      "unrelatedCosine": 0.050639623362276225,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6483,
+      "label": 0,
+      "pairCosine": 0.9639994383354838,
+      "unrelatedCosine": -0.11198644653242454,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 7661,
+      "label": 1,
+      "pairCosine": 0.9955906749021609,
+      "unrelatedCosine": -0.04325387921722448,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5596,
+      "label": 0,
+      "pairCosine": 0.9856373711235492,
+      "unrelatedCosine": 0.007832398858995544,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 103,
+      "label": 0,
+      "pairCosine": 0.987343401190694,
+      "unrelatedCosine": -0.004756405811610315,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6034,
+      "label": 0,
+      "pairCosine": 0.9643943610467511,
+      "unrelatedCosine": -0.026401186519064666,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1768,
+      "label": 0,
+      "pairCosine": 0.9959045557569595,
+      "unrelatedCosine": 0.0013349998691654175,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 225,
+      "label": 1,
+      "pairCosine": 0.9994636388660623,
+      "unrelatedCosine": 0.009555173667321728,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3051,
+      "label": 0,
+      "pairCosine": 0.9347414976376482,
+      "unrelatedCosine": 0.022244182111007777,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3060,
+      "label": 0,
+      "pairCosine": 0.9385716418807585,
+      "unrelatedCosine": 0.02331919617728972,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 2100,
+      "label": 1,
+      "pairCosine": 0.9953502066340064,
+      "unrelatedCosine": 0.10480645257309446,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 2227,
+      "label": 1,
+      "pairCosine": 0.9857270975018133,
+      "unrelatedCosine": -0.06194048458951319,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4314,
+      "label": 0,
+      "pairCosine": 0.9360858840391151,
+      "unrelatedCosine": -0.04820632460874934,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5333,
+      "label": 1,
+      "pairCosine": 0.9948709541377038,
+      "unrelatedCosine": 0.04121231436683469,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6092,
+      "label": 1,
+      "pairCosine": 0.9531019398327465,
+      "unrelatedCosine": -0.003544376746145504,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 2328,
+      "label": 1,
+      "pairCosine": 0.9951461698051748,
+      "unrelatedCosine": 0.012739122946055899,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1260,
+      "label": 1,
+      "pairCosine": 0.9960780208178576,
+      "unrelatedCosine": -0.03747469201127902,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5377,
+      "label": 1,
+      "pairCosine": 0.9120875053494745,
+      "unrelatedCosine": 0.026556155152860444,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 7645,
+      "label": 0,
+      "pairCosine": 0.9927990799326908,
+      "unrelatedCosine": 0.027384030719932707,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3290,
+      "label": 1,
+      "pairCosine": 0.969790116979833,
+      "unrelatedCosine": -0.01953740159847895,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 7514,
+      "label": 0,
+      "pairCosine": 0.9668211806451804,
+      "unrelatedCosine": -0.007625283241084717,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1531,
+      "label": 0,
+      "pairCosine": 0.9970510671057837,
+      "unrelatedCosine": 0.019438761255912953,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4616,
+      "label": 1,
+      "pairCosine": 0.9903049827883859,
+      "unrelatedCosine": 0.031275163234120724,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6955,
+      "label": 1,
+      "pairCosine": 0.9356273311796902,
+      "unrelatedCosine": 0.07471022267444316,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3393,
+      "label": 0,
+      "pairCosine": 0.9786159879928796,
+      "unrelatedCosine": 0.011686813683477026,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6611,
+      "label": 1,
+      "pairCosine": 0.9858835033375701,
+      "unrelatedCosine": -0.02552781344916888,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5829,
+      "label": 1,
+      "pairCosine": 0.9462967054459641,
+      "unrelatedCosine": 0.051532285543130454,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3932,
+      "label": 0,
+      "pairCosine": 0.8841613147723589,
+      "unrelatedCosine": 0.1111037035325468,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6974,
+      "label": 0,
+      "pairCosine": 0.9855660639465696,
+      "unrelatedCosine": -0.021434337850288504,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3794,
+      "label": 0,
+      "pairCosine": 0.8787669341187473,
+      "unrelatedCosine": 0.014008424842703909,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3048,
+      "label": 1,
+      "pairCosine": 0.9979936084513152,
+      "unrelatedCosine": 0.030937144904898337,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 687,
+      "label": 0,
+      "pairCosine": 0.9914573024454448,
+      "unrelatedCosine": 0.04616483437530852,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4321,
+      "label": 1,
+      "pairCosine": 0.9947723313297674,
+      "unrelatedCosine": 0.004039892434910393,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 2510,
+      "label": 1,
+      "pairCosine": 0.978016412456921,
+      "unrelatedCosine": -0.007450793532026551,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5820,
+      "label": 0,
+      "pairCosine": 0.991894601929673,
+      "unrelatedCosine": 0.03981852496589502,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1213,
+      "label": 1,
+      "pairCosine": 0.9977612364280167,
+      "unrelatedCosine": 0.009421558957759426,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5350,
+      "label": 1,
+      "pairCosine": 0.8972744341666574,
+      "unrelatedCosine": -0.11145474575789822,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4921,
+      "label": 1,
+      "pairCosine": 0.8744971016911085,
+      "unrelatedCosine": 0.06379556191560233,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4354,
+      "label": 0,
+      "pairCosine": 0.9900906096845573,
+      "unrelatedCosine": -0.002855544674362367,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 2383,
+      "label": 0,
+      "pairCosine": 0.9759271367849194,
+      "unrelatedCosine": -0.007243370521134911,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 429,
+      "label": 0,
+      "pairCosine": 0.9775390200608207,
+      "unrelatedCosine": -0.0007852117954130485,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 971,
+      "label": 1,
+      "pairCosine": 0.98734808180429,
+      "unrelatedCosine": 0.02868902415270432,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 617,
+      "label": 0,
+      "pairCosine": 0.848191819791196,
+      "unrelatedCosine": -0.026728207449640776,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5667,
+      "label": 1,
+      "pairCosine": 0.9962591855873424,
+      "unrelatedCosine": 0.06423298993648026,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4407,
+      "label": 0,
+      "pairCosine": 0.9917606940424678,
+      "unrelatedCosine": -0.0019090158087135206,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1855,
+      "label": 0,
+      "pairCosine": 0.9553727610245335,
+      "unrelatedCosine": -0.00630212050810754,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6139,
+      "label": 0,
+      "pairCosine": 0.9958616731391827,
+      "unrelatedCosine": 0.01943716050165507,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1239,
+      "label": 1,
+      "pairCosine": 0.9973457563516275,
+      "unrelatedCosine": 0.08754283724350023,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 748,
+      "label": 0,
+      "pairCosine": 0.9820993468258159,
+      "unrelatedCosine": 0.028451557757666952,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 7549,
+      "label": 1,
+      "pairCosine": 0.933294006455269,
+      "unrelatedCosine": 0.05359449383331327,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4845,
+      "label": 0,
+      "pairCosine": 0.9492588655893341,
+      "unrelatedCosine": 0.10691769431457766,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6565,
+      "label": 0,
+      "pairCosine": 0.9661312464183608,
+      "unrelatedCosine": -0.048399356257120406,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5482,
+      "label": 0,
+      "pairCosine": 0.9647827203837148,
+      "unrelatedCosine": -0.0329650595464772,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 2569,
+      "label": 0,
+      "pairCosine": 0.9942516702317928,
+      "unrelatedCosine": 0.0041984667493307854,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1685,
+      "label": 1,
+      "pairCosine": 0.9901014852003373,
+      "unrelatedCosine": 0.04030553711197174,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5128,
+      "label": 1,
+      "pairCosine": 0.9398348373499406,
+      "unrelatedCosine": -0.05055286313227452,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 2247,
+      "label": 0,
+      "pairCosine": 0.9535739258937952,
+      "unrelatedCosine": 0.02565878432047456,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 2400,
+      "label": 0,
+      "pairCosine": 0.9306751362058456,
+      "unrelatedCosine": 0.010534343276459877,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5629,
+      "label": 1,
+      "pairCosine": 0.9822413906462054,
+      "unrelatedCosine": -0.04777422244632649,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 258,
+      "label": 0,
+      "pairCosine": 0.9798155787299275,
+      "unrelatedCosine": 0.021413479049182543,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 592,
+      "label": 0,
+      "pairCosine": 0.9423804388818003,
+      "unrelatedCosine": 0.07847808442951536,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 7175,
+      "label": 0,
+      "pairCosine": 0.9984832964673633,
+      "unrelatedCosine": 0.03794026968484592,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 2650,
+      "label": 0,
+      "pairCosine": 0.9853129915254892,
+      "unrelatedCosine": -0.04499974144624983,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4145,
+      "label": 0,
+      "pairCosine": 0.9891974642637886,
+      "unrelatedCosine": -0.00014251895070419582,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4443,
+      "label": 1,
+      "pairCosine": 0.9937597955283767,
+      "unrelatedCosine": 0.06221245735395245,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5302,
+      "label": 0,
+      "pairCosine": 0.9733732903575357,
+      "unrelatedCosine": 0.01758666539547827,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 942,
+      "label": 1,
+      "pairCosine": 0.997338875545656,
+      "unrelatedCosine": -0.06436990590755784,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5344,
+      "label": 1,
+      "pairCosine": 0.9849059243979209,
+      "unrelatedCosine": 0.026173288120645916,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 7791,
+      "label": 0,
+      "pairCosine": 0.9568281651258791,
+      "unrelatedCosine": 0.061487491790007225,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3019,
+      "label": 0,
+      "pairCosine": 0.9566391539173345,
+      "unrelatedCosine": -0.04610808412910346,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 20,
+      "label": 0,
+      "pairCosine": 0.9824853952493326,
+      "unrelatedCosine": -0.02511027831252412,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5561,
+      "label": 0,
+      "pairCosine": 0.8892909859805217,
+      "unrelatedCosine": 0.02476422944808081,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1534,
+      "label": 0,
+      "pairCosine": 0.9762937008586803,
+      "unrelatedCosine": 0.0367685349118968,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3957,
+      "label": 1,
+      "pairCosine": 0.9929358165561918,
+      "unrelatedCosine": -0.012300041333051171,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4953,
+      "label": 0,
+      "pairCosine": 0.9814801735019375,
+      "unrelatedCosine": 0.059737589382206885,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3257,
+      "label": 1,
+      "pairCosine": 0.9740746388067247,
+      "unrelatedCosine": 0.16685702104591996,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6718,
+      "label": 0,
+      "pairCosine": 0.9730669301615543,
+      "unrelatedCosine": 0.012281741023750875,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6532,
+      "label": 1,
+      "pairCosine": 0.6408494157191507,
+      "unrelatedCosine": -0.006036733896202055,
+      "pairSelected": false,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5030,
+      "label": 1,
+      "pairCosine": 0.9897235651544866,
+      "unrelatedCosine": -0.012303190120332394,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3415,
+      "label": 1,
+      "pairCosine": 0.9940360592949959,
+      "unrelatedCosine": 0.017455995869185222,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1639,
+      "label": 0,
+      "pairCosine": 0.9629768538306203,
+      "unrelatedCosine": -0.006550912578355348,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5888,
+      "label": 1,
+      "pairCosine": 0.9624916822685733,
+      "unrelatedCosine": -0.018078378672850722,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1573,
+      "label": 0,
+      "pairCosine": 0.9752220091989449,
+      "unrelatedCosine": 0.03509488115960523,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 7318,
+      "label": 0,
+      "pairCosine": 0.8684423061189787,
+      "unrelatedCosine": -0.0009014316458309665,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 34,
+      "label": 0,
+      "pairCosine": 0.9626996942302173,
+      "unrelatedCosine": -0.05387457325221571,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 7299,
+      "label": 1,
+      "pairCosine": 0.8929008929215301,
+      "unrelatedCosine": -0.008558549467146249,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5608,
+      "label": 1,
+      "pairCosine": 0.9894928356242713,
+      "unrelatedCosine": -0.01065752500023941,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3103,
+      "label": 1,
+      "pairCosine": 0.9994391291223089,
+      "unrelatedCosine": -0.03570099597912271,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6638,
+      "label": 1,
+      "pairCosine": 0.9295679464092822,
+      "unrelatedCosine": 0.04315666102761743,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6278,
+      "label": 1,
+      "pairCosine": 0.8385004397772851,
+      "unrelatedCosine": 0.13755620562432067,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 874,
+      "label": 1,
+      "pairCosine": 0.9981855486915536,
+      "unrelatedCosine": -0.007061090947283199,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6163,
+      "label": 1,
+      "pairCosine": 0.9986733394654318,
+      "unrelatedCosine": -0.05300774885553296,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 355,
+      "label": 1,
+      "pairCosine": 0.9947133526415487,
+      "unrelatedCosine": -0.0009105573727117612,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6667,
+      "label": 1,
+      "pairCosine": 0.9861333009831016,
+      "unrelatedCosine": -0.06080075411475057,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 7255,
+      "label": 1,
+      "pairCosine": 0.9986867539700287,
+      "unrelatedCosine": 0.047163926550368995,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1503,
+      "label": 1,
+      "pairCosine": 0.9937863826286362,
+      "unrelatedCosine": -0.052028105813460374,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4496,
+      "label": 1,
+      "pairCosine": 0.8251451934339739,
+      "unrelatedCosine": 0.044348446596476764,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1459,
+      "label": 1,
+      "pairCosine": 0.9772720418973797,
+      "unrelatedCosine": -0.05353742780741579,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 1226,
+      "label": 1,
+      "pairCosine": 0.9321545996703204,
+      "unrelatedCosine": -0.004613588409098026,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5025,
+      "label": 1,
+      "pairCosine": 0.9917108437212547,
+      "unrelatedCosine": -0.025466278605010505,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 7104,
+      "label": 1,
+      "pairCosine": 0.9956996678776564,
+      "unrelatedCosine": -0.02196093229060486,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4109,
+      "label": 1,
+      "pairCosine": 0.9978518298658918,
+      "unrelatedCosine": 0.07479589017066351,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 6263,
+      "label": 1,
+      "pairCosine": 0.9993173064537569,
+      "unrelatedCosine": 0.018682186077062846,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 3215,
+      "label": 1,
+      "pairCosine": 0.9779708428097418,
+      "unrelatedCosine": -0.0214316820691016,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 4503,
+      "label": 1,
+      "pairCosine": 0.9972145014131893,
+      "unrelatedCosine": 0.038616300284641226,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    },
+    {
+      "id": 5805,
+      "label": 1,
+      "pairCosine": 0.9888736112676373,
+      "unrelatedCosine": 0.07410570885245878,
+      "pairSelected": true,
+      "unrelatedSelected": false
+    }
+  ]
+}

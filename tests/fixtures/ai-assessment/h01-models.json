@@ -1,0 +1,47 @@
+{
+  "models": [
+    {
+      "id": "tamarillo-tiny-int8",
+      "repository": "Tamarillo/ai-text-forensics-guard-tiny-en",
+      "revision": "acfef1ee789731ef2d292f3b1e3bedb1f5f2ec07",
+      "license": "Apache-2.0",
+      "labels": ["human", "ai_generated"],
+      "weights": {
+        "path": "onnx/model_quantized.onnx",
+        "filename": "tamarillo-tiny-int8-model_quantized.onnx",
+        "bytes": 70426604,
+        "sha256": "956a4fa4616ac750a332d81304c208ceac7af9287384c88c727f741469b8b741"
+      },
+      "tokenizer": {
+        "path": "tokenizer.json",
+        "filename": "tamarillo-tiny-int8-tokenizer.json",
+        "bytes": 3583327,
+        "sha256": "c4d6854a74370769dcf674360468feb68f80d5c14ab4e9ebe388914f1e646a34"
+      }
+    },
+    {
+      "id": "fakespot-base-int8",
+      "repository": "ns1703/fakespot-ai-text-detection-onnx",
+      "revision": "c515fcece05ed34ca5c044059af7650b5ab5848c",
+      "upstream": {
+        "repository": "fakespot-ai/roberta-base-ai-text-detection-v1",
+        "revision": "f9cdb14d1f8b105f597d80fa7b56f20c6ea0e9db"
+      },
+      "license": "Apache-2.0",
+      "labels": ["human", "ai_generated"],
+      "weights": {
+        "path": "onnx/model_quantized.onnx",
+        "filename": "fakespot-base-int8-model_quantized.onnx",
+        "bytes": 125434968,
+        "sha256": "516d6c8fe3537130b9818c2e067f390a1f4445283d5e4282c691c555243ca00d"
+      },
+      "tokenizer": {
+        "path": "tokenizer.json",
+        "filename": "fakespot-base-int8-tokenizer.json",
+        "bytes": 3558896,
+        "sha256": "ebea7a057f31d0c355148f865d22538337d0209d3abf1b21a0336879bf927308"
+      }
+    }
+  ],
+  "loadProbe": "Local field surveys used the same sampling schedule at each site. The team logged fluctuations in water temperature and noted changes in vegetation before comparing observations. Each measurement included its collection date and a short description of the conditions."
+}
