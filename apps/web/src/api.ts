@@ -231,6 +231,13 @@ export function createApiClient(
         accountSettings,
       )
     },
+    async accountUsage(signal?: AbortSignal) {
+      const { accountUsage } = await import('./account-api')
+      return parse(
+        await request(`${accountPath}/usage`, { signal }),
+        accountUsage,
+      )
+    },
     async updateAccount(displayName: string, analysisNotifications: boolean) {
       const { accountSettings } = await import('./account-api')
       return parse(

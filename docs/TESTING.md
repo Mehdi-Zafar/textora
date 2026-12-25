@@ -207,6 +207,12 @@ Use original or appropriately licensed test inputs. Verify ownership and deletio
 
 Run `npm run test:infrastructure` for role grant and revocation, private response boundaries, provider observations, stale heartbeat handling, and authorization rechecks after slow probes. The PostgreSQL fixture also checks anonymous and regular user denials and rejects role fields during registration. Run `npm run test:e2e` to exercise the administration page at 320 px with a live worker and seeded operator privileges. [Administration architecture](ARCHITECTURE.md#administration-health)
 
+## Storage limits, cleanup, and retention
+
+Run `npm run test:infrastructure` for account limits at and over each boundary, six concurrent writes held at the account lock, source reuse and deletion, cleanup of work interrupted at each stage, and a storage failure followed by a successful run. The suite also checks that active uploads and unknown files are kept, that retention is off by default and respects its age boundary, and that the operator command's dry run changes nothing. The API unit suite checks configuration defaults and unsafe values.
+
+The frontend suite covers usage, reached limits, the retention notice, and cleanup states. Run `npm run test:e2e` for usage on a new account, limit messages at 320 px with tagged accessibility rules, and the result of a real worker cleanup in **Administration**. The browser limit messages use substituted responses. [Cleanup and retention](ARCHITECTURE.md#cleanup-and-retention)
+
 ## Root commands introduced progressively
 
 | Command | Intended function |

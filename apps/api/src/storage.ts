@@ -1,5 +1,13 @@
 import { constants } from 'node:fs'
-import { access, lstat, mkdir, open, realpath, unlink } from 'node:fs/promises'
+import {
+  access,
+  lstat,
+  mkdir,
+  open,
+  opendir,
+  realpath,
+  unlink,
+} from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
 import process from 'node:process'
 
@@ -23,6 +31,10 @@ export interface BlobStorage {
   remove(id: string): Promise<void>
 }
 
+export interface BlobInventory {
+  list(): AsyncIterable<{ id: string; sizeBytes: number; modifiedAt: Date }>
+}
+
 function missing(error: unknown) {
   return error instanceof Error && 'code' in error && error.code === 'ENOENT'
 }
@@ -39,7 +51,7 @@ async function prepareDirectory(path: string) {
   }
 }
 
-export class LocalBlobStorage implements BlobStorage {
+export class LocalBlobStorage implements BlobStorage, BlobInventory {
   constructor(private readonly root: string) {}
 
   private async checkRoot() {
@@ -70,6 +82,25 @@ export class LocalBlobStorage implements BlobStorage {
       return true
     } catch {
       return false
+    }
+  }
+
+  async *list() {
+    try {
+      await this.prepare()
+      for await (const entry of await opendir(this.root)) {
+        const id = entry.name.slice(0, -'.blob'.length)
+        if (!entry.isFile() || entry.name !== `${id}.blob` || !blobId.test(id))
+          continue
+        const info = await lstat(this.path(id)).catch((error: unknown) => {
+          if (missing(error)) return null
+          throw error
+        })
+        if (info?.isFile())
+          yield { id, sizeBytes: info.size, modifiedAt: info.mtime }
+      }
+    } catch {
+      throw new StorageError()
     }
   }
 

@@ -12,4 +12,6 @@ export {
   type Delivery,
 } from './local-analysis.js'
 export { createLogger } from './logger.js'
+export { runMaintenance } from './maintenance.js'
 export { writeWorkerHeartbeat } from './operational-health.js'
+export { LocalBlobStorage } from './storage.js'

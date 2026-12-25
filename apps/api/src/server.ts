@@ -33,6 +33,8 @@ try {
     origin,
     databaseUrl,
     storageDir,
+    limits,
+    retentionDays,
     analysisUrl,
     analysisToken,
     semanticIndexEnabled,
@@ -51,7 +53,10 @@ try {
     analysisToken ? extractionClient(analyzer, analysisToken) : undefined,
   )
   const routes = Router()
-    .use('/v1/auth', await authRoutes(database, origin, storage))
+    .use(
+      '/v1/auth',
+      await authRoutes(database, origin, storage, { limits, retentionDays }),
+    )
     .use(
       '/v1/admin',
       adminRoutes(database, origin, discovery, {
@@ -61,7 +66,10 @@ try {
     )
     .use('/v1/report-shares', reportShareAccess(database, origin))
     .use('/v1/dashboard', dashboardRoutes(database, origin))
-    .use('/v1/documents', documentRoutes(database, storage, origin, upload))
+    .use(
+      '/v1/documents',
+      documentRoutes(database, storage, origin, upload, limits),
+    )
     .use(
       '/v1/documents',
       comparisonRoutes(
@@ -77,6 +85,7 @@ try {
         origin,
         upload,
         database && embed ? new SemanticIndex(database, embed) : undefined,
+        limits,
       ),
     )
     .use(
@@ -95,6 +104,7 @@ try {
         aiAssessmentRelease && analysisToken
           ? aiAssessmentClient(analyzer, analysisToken)
           : undefined,
+        limits.activeJobs,
       ),
     )
   const ready = database

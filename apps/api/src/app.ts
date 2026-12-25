@@ -3,6 +3,7 @@ import { performance } from 'node:perf_hooks'
 import express, { Router, type ErrorRequestHandler } from 'express'
 import type { Logger } from 'pino'
 import { sendError } from './errors.js'
+import { LimitError } from './quotas.js'
 import { StorageError } from './storage.js'
 
 function healthRoutes(isReady: () => Promise<boolean>) {
@@ -73,6 +74,10 @@ export function createApp(
   ) => {
     if (response.headersSent) {
       next(new Error('Response could not be completed.'))
+      return
+    }
+    if (error instanceof LimitError) {
+      sendError(response, 409, error.details)
       return
     }
     if (error instanceof StorageError) {

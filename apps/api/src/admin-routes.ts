@@ -6,6 +6,7 @@ import { enabledSearchProviders } from './discovery-runtime.js'
 import { sendError } from './errors.js'
 import { Prisma, type PrismaClient } from './generated/prisma/client.js'
 import { activeJobStates } from './local-analysis.js'
+import { maintenanceStatus } from './maintenance.js'
 import {
   analysisWorkerService,
   observedOutcome,
@@ -39,6 +40,9 @@ type Counts = {
   activeAccounts: number
   administrators: number
   pendingDeletion: number
+  documents: number
+  sources: number
+  documentBytes: number
 }
 
 export function analyzerReadiness(origin: string) {
@@ -83,11 +87,25 @@ async function readCounts(database: PrismaClient) {
         count(*) FILTER (WHERE "deletionStartedAt" IS NULL AND "isAdmin")::int AS administrators,
         count(*) FILTER (WHERE "deletionStartedAt" IS NOT NULL)::int AS "pendingDeletion"
       FROM "User"
-    ) accounts
+    ) accounts CROSS JOIN (
+      SELECT
+        (SELECT count(*)::int FROM "Document") AS documents,
+        (SELECT count(*)::int FROM "SourceDocument") AS sources,
+        (SELECT coalesce(sum("sizeBytes"), 0)::float8 FROM "DocumentVersion") AS "documentBytes"
+    ) stored
   `
   if (!counts) throw new Error('Operational counts are unavailable.')
-  const { activeAccounts, administrators, pendingDeletion, ...backlog } = counts
+  const {
+    activeAccounts,
+    administrators,
+    pendingDeletion,
+    documents,
+    sources,
+    documentBytes,
+    ...backlog
+  } = counts
   return {
+    stored: { documents, sources, documentBytes },
     accounts: { active: activeAccounts, administrators, pendingDeletion },
     backlog,
   }
@@ -122,6 +140,7 @@ export function adminRoutes(
         analyzer,
         heartbeat,
         counts,
+        maintenance,
         observed,
         audit,
       ] = await Promise.all([
@@ -133,6 +152,7 @@ export function adminRoutes(
           select: { observedAt: true, redisReady: true, dispatched: true },
         }),
         readCounts(database),
+        maintenanceStatus(database),
         database.providerObservation.findMany({
           where: { provider: { in: [...activeProviders] } },
           select: { provider: true, status: true, observedAt: true },
@@ -175,6 +195,7 @@ export function adminRoutes(
             : 'unknown',
         },
         ...counts,
+        maintenance,
         providers: providerIds.map((provider) => {
           const observation = observations.get(provider)
           return {

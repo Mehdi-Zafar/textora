@@ -258,4 +258,11 @@ test('both stacks start healthy and keep PostgreSQL and Redis state separate', a
     'administration exposes operational health only to authorized sessions',
     (admin) => verifyAdministration(admin, databaseUrl()),
   )
+  // Cleanup covers the whole deployment, so it runs after the other suites.
+  const { verifyStorageManagement } =
+    await import('../../apps/api/tests/storage-management.integration.mjs')
+  await t.test(
+    'limits, cleanup and retention are enforced against PostgreSQL and private files',
+    (storage) => verifyStorageManagement(storage, databaseUrl()),
+  )
 })

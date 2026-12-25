@@ -7,6 +7,7 @@ import type { UploadOutcome } from './batch-upload-api'
 
 const reasons = {
   400: 'Invalid filename.',
+  409: 'Your account has no room for this file.',
   413: 'The file exceeds a size, text, or page limit.',
   415: 'Unsupported file format.',
   422: 'The file could not be read.',

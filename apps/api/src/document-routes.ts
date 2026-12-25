@@ -6,6 +6,7 @@ import { createUploadHandlers, uploadHandlers } from './document-upload.js'
 import { sendError } from './errors.js'
 import type { PrismaClient } from './generated/prisma/client.js'
 import { organizationRoutes } from './organization.js'
+import { defaultLimits } from './quotas.js'
 import type { BlobStorage } from './storage.js'
 import { compareVersions } from './version-comparison.js'
 
@@ -49,6 +50,7 @@ export function documentRoutes(
   storage: BlobStorage | undefined,
   origin: string,
   upload = createUploadHandlers(undefined),
+  limits = defaultLimits,
 ) {
   const router = Router({ caseSensitive: true, strict: true })
   router.use(organizationRoutes(database, origin))
@@ -65,7 +67,7 @@ export function documentRoutes(
     return router
   }
 
-  const documents = new DocumentStore(database, storage)
+  const documents = new DocumentStore(database, storage, limits)
   const authenticated = requireSession(database, sessionCookieName(origin))
   const sameOrigin = requireOrigin(origin)
 

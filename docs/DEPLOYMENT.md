@@ -93,7 +93,7 @@ npm run start --workspace @textora/api
 
 Account routes return 503 until `DATABASE_URL` is configured. A configured database must have the migrations applied before the API reports readiness. In the browser, open **Create an account** in the navigation, submit the form, and continue to **Sign in**. Open **Account** to see the email address or sign out. [API contract](../apps/api/openapi.json)
 
-Open **Account** to save a display name, enable private notifications, or download a JSON workspace archive. Under **Password and recovery**, generate and save a single-use recovery code while you know your password. **Forgot your password?** uses that saved code. Recovery requires advance enrollment and uses the local account database. After a recovery or password change, sign in again and generate a new code. If a storage failure interrupts account deletion, sign in to **Account** and finish deletion after storage is available. [Account controls](ARCHITECTURE.md#account-settings-and-data-control)
+Open **Account** to save a display name, enable private notifications, or download a JSON workspace archive. Under **Password and recovery**, generate and save a single-use recovery code while you know your password. **Forgot your password?** uses that saved code. Recovery requires advance enrollment and uses the local account database. After a recovery or password change, sign in again and generate a new code. If a storage failure interrupts account deletion, sign in to **Account** and finish deletion after storage is available, or leave it for scheduled cleanup. [Account controls](ARCHITECTURE.md#account-settings-and-data-control)
 
 ### Enable administration access
 
@@ -110,7 +110,38 @@ Refresh the browser session to see the **Administration** navigation link. Revoc
 
 Set `TEXTORA_STORAGE_DIR` in `.env`, for example `./data/documents`, and deploy the latest API migrations using the command above. The API creates missing directories. On POSIX, an existing storage root must grant access only to the API service owner. On Windows, set the folder ACL so only the API service account and trusted operators can access it. Use a dedicated directory with trusted parents and keep it outside any static server root. Use an ordinary local directory or a private mounted volume. [API contract](../apps/api/openapi.json)
 
-With storage configured, readiness checks that the directory is usable. After a process interruption, owners can retry an outstanding document deletion through the API. An interruption before publication can leave a hidden staging record for operator cleanup. Automated reconciliation and backup procedures are deferred. [Architecture](ARCHITECTURE.md#document-storage)
+With storage configured, readiness checks that the directory is usable. After a process interruption, the analysis worker's scheduled cleanup finishes outstanding deletions and removes unfinished uploads. Backup procedures are tracked in J07. [Architecture](ARCHITECTURE.md#document-storage)
+
+### Configure limits, cleanup, and retention
+
+Set these values in the `.env` shared by the API and the worker, then restart both.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `TEXTORA_ACCOUNT_STORAGE_MIB` | 1024 | Original file storage per account in MiB. |
+| `TEXTORA_ACCOUNT_DOCUMENTS` | 1000 | Documents per account. |
+| `TEXTORA_ACCOUNT_SOURCES` | 500 | Private sources per account. |
+| `TEXTORA_ACCOUNT_ACTIVE_JOBS` | 10 | Queued and running analyses per account, up to 100. |
+| `TEXTORA_ANALYSIS_RETENTION_DAYS` | Empty | Age at which finished analyses and their reports are deleted, up to 3650 days. Empty keeps them. |
+
+The worker runs cleanup at startup and hourly. It needs the same `TEXTORA_STORAGE_DIR` as the API and an operating system account that can delete files there. Without that setting the worker skips file cleanup, and a run with interrupted files waiting is reported as incomplete. **Administration** shows the last result under **Storage and cleanup**.
+
+Preview cleanup before you enable retention or after you restore a backup. The dry run prints counts and changes nothing:
+
+```sh
+npm run build --workspace @textora/api
+npm run maintenance --workspace @textora/api -- --dry-run
+```
+
+Run the command without `--dry-run` to clean up immediately. It exits with status 1 if a task fails. Enabling retention permanently deletes older reports on the next worker start, so users should export reports they want to keep.
+
+`files.unknown` counts files in the storage directory that have no database record. First confirm that `DATABASE_URL` and `TEXTORA_STORAGE_DIR` belong to the same deployment and that no database restore is pending. Then back up the directory and pass the reported count. If the count has changed, the command removes none of these files.
+
+```sh
+npm run maintenance --workspace @textora/api -- --remove-unknown-files=<reported count>
+```
+
+[Cleanup and retention](ARCHITECTURE.md#cleanup-and-retention)
 
 ### Enable document uploads and previews
 
@@ -120,7 +151,7 @@ The local extractor handles one upload at a time. File bytes are capped at 10 Mi
 
 ### Enable local analysis jobs
 
-Apply the API migrations and run the API, analyzer, and one worker for this deployment. The worker reads `DATABASE_URL`, `REDIS_URL`, `ANALYSIS_SERVICE_URL`, and `TEXTORA_ANALYSIS_TOKEN` from the same private environment as the API. Set the Redis URL to the authenticated development instance described above.
+Apply the API migrations and run the API, analyzer, and one worker for this deployment. The worker reads `DATABASE_URL`, `REDIS_URL`, `ANALYSIS_SERVICE_URL`, `TEXTORA_ANALYSIS_TOKEN`, and `TEXTORA_STORAGE_DIR` from the same private environment as the API. Set the Redis URL to the authenticated development instance described above.
 
 ```sh
 npm run db:migrate --workspace @textora/api
@@ -171,7 +202,7 @@ Build the frontend with `npm run build --workspace @textora/web`. For a local ch
 
 ## Bring-up plan
 
-- **J06–J07.** Document supported production Docker builds, a TLS reverse proxy, secret provisioning, storage paths, dependency updates, retention, and tested database and file backups and restore. Bind databases, Redis, and analysis to private networks.
+- **J06–J07.** Document supported production Docker builds, a TLS reverse proxy, secret provisioning, storage paths, dependency updates, and tested database and file backups and restore. Bind databases, Redis, and analysis to private networks.
 
 Linux Docker Engine with the Compose plugin is the primary deployment path. Docker Desktop is optional and has usage-specific subscription terms, including free personal and education usage. [Docker Desktop licensing](https://docs.docker.com/subscription-billing/desktop-license/)
 

@@ -18,6 +18,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "admin:access": "node --env-file-if-exists=../../.env dist/admin-cli.js",
+    "maintenance": "node --env-file-if-exists=../../.env dist/maintenance-cli.js",
     "start": "node --env-file-if-exists=../../.env dist/server.js",
     "test": "npm run build && node --test tests/*.test.mjs",
     "typecheck": "npm run db:generate && tsc -p tsconfig.json --noEmit"

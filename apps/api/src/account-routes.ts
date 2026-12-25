@@ -25,7 +25,8 @@ import { DocumentStore } from './documents.js'
 import { sendError } from './errors.js'
 import type { PrismaClient } from './generated/prisma/client.js'
 import { sha256 } from './hash.js'
-import { ownedAnalysis } from './local-analysis.js'
+import { activeJobStates, ownedAnalysis } from './local-analysis.js'
+import { accountUsage, defaultLimits, type AccountLimits } from './quotas.js'
 import type { BlobStorage } from './storage.js'
 
 const profile = z.strictObject({
@@ -66,12 +67,18 @@ function settings({
   return { ...publicSettings, recoveryConfigured: recoveryHash !== null }
 }
 
+export type AccountPolicy = {
+  limits: AccountLimits
+  retentionDays?: number | undefined
+}
+
 export function accountRoutes(
   database: PrismaClient,
   origin: string,
   cookieOptions: CookieOptions,
   limitAttempts: RequestHandler,
   storage?: BlobStorage,
+  { limits, retentionDays }: AccountPolicy = { limits: defaultLimits },
 ) {
   const router = Router({ strict: true, caseSensitive: true })
   const cookieName = sessionCookieName(origin)
@@ -215,6 +222,24 @@ export function accountRoutes(
         : sendError(response, 401)
     },
   )
+
+  router.get('/account/usage', authenticated, async (_request, response) => {
+    const ownerId: string = response.locals.user.id
+    const [{ storageBytes, documents, sources }, activeJobs] =
+      await Promise.all([
+        accountUsage(database, ownerId),
+        database.analysisJob.count({
+          where: { ownerId, state: { in: [...activeJobStates] } },
+        }),
+      ])
+    response.json({
+      storageBytes: { used: storageBytes, limit: limits.storageBytes },
+      documents: { used: documents, limit: limits.documents },
+      sources: { used: sources, limit: limits.sources },
+      activeAnalyses: { used: activeJobs, limit: limits.activeJobs },
+      analysisRetentionDays: retentionDays ?? null,
+    })
+  })
 
   router.get(
     '/account/export',

@@ -38,6 +38,7 @@ export function analysisBatches(
   database: PrismaClient,
   origin: string,
   enabled: boolean,
+  activeJobs: number,
 ) {
   const router = Router({ caseSensitive: true, strict: true })
   router.post(
@@ -52,47 +53,52 @@ export function analysisBatches(
       const { batchId, documents, ...shared } = input.data
       const fingerprint = sha256(JSON.stringify({ documents, ...shared }))
       const where = { ownerId_id: { ownerId, id: batchId } }
-      const result = await admit(database, ownerId, async (tx, slots) => {
-        const previous = await tx.analysisBatch.findUnique({
-          where,
-          select: { fingerprint: true },
-        })
-        if (previous)
-          return previous.fingerprint === fingerprint
-            ? (202 as const)
-            : (409 as const)
-        if (!enabled) return 503 as const
+      const result = await admit(
+        database,
+        ownerId,
+        activeJobs,
+        async (tx, slots) => {
+          const previous = await tx.analysisBatch.findUnique({
+            where,
+            select: { fingerprint: true },
+          })
+          if (previous)
+            return previous.fingerprint === fingerprint
+              ? (202 as const)
+              : (409 as const)
+          if (!enabled) return 503 as const
 
-        // Claim the request key and publish the jobs and ordered outcomes atomically.
-        const claimed = await tx.analysisBatch.createMany({
-          data: { ownerId, id: batchId, outcomes: [], fingerprint },
-          skipDuplicates: true,
-        })
-        if (!claimed.count) return 503 as const
+          // Claim the request key and publish the jobs and ordered outcomes atomically.
+          const claimed = await tx.analysisBatch.createMany({
+            data: { ownerId, id: batchId, outcomes: [], fingerprint },
+            skipDuplicates: true,
+          })
+          if (!claimed.count) return 503 as const
 
-        const seen = new Set<string>()
-        const items: Outcome[] = []
-        for (const document of documents) {
-          if (seen.has(document.documentId)) {
-            items.push({ reason: 409 })
-            continue
-          }
-          seen.add(document.documentId)
-          const parsed = requestJob.safeParse({ ...document, ...shared })
-          if (!parsed.success) items.push({ reason: 422 })
-          else if (!slots) items.push({ reason: 429 })
-          else {
-            const job = await queueJob(tx, ownerId, parsed.data)
-            if (typeof job === 'number') items.push({ reason: job })
+          const seen = new Set<string>()
+          const items: Outcome[] = []
+          for (const document of documents) {
+            if (seen.has(document.documentId)) {
+              items.push({ reason: 409 })
+              continue
+            }
+            seen.add(document.documentId)
+            const parsed = requestJob.safeParse({ ...document, ...shared })
+            if (!parsed.success) items.push({ reason: 422 })
+            else if (!slots) items.push({ reason: 429 })
             else {
-              slots--
-              items.push({ jobId: job.id })
+              const job = await queueJob(tx, ownerId, parsed.data)
+              if (typeof job === 'number') items.push({ reason: job })
+              else {
+                slots--
+                items.push({ jobId: job.id })
+              }
             }
           }
-        }
-        await tx.analysisBatch.update({ where, data: { outcomes: items } })
-        return 202 as const
-      })
+          await tx.analysisBatch.update({ where, data: { outcomes: items } })
+          return 202 as const
+        },
+      )
       if (result === 409)
         return sendError(response, 409, {
           code: 'BATCH_KEY_CONFLICT',

@@ -16,7 +16,7 @@ import {
   newPassword,
   verifyPassword,
 } from './account-credentials.js'
-import { accountRoutes } from './account-routes.js'
+import { accountRoutes, type AccountPolicy } from './account-routes.js'
 import { sendError } from './errors.js'
 import { Prisma, type PrismaClient } from './generated/prisma/client.js'
 import { sha256 } from './hash.js'
@@ -115,6 +115,7 @@ export async function authRoutes(
   database: PrismaClient | undefined,
   origin: string,
   storage?: BlobStorage,
+  policy?: AccountPolicy,
 ) {
   const router = Router({ caseSensitive: true, strict: true })
   if (!database) {
@@ -250,7 +251,14 @@ export async function authRoutes(
   )
 
   router.use(
-    accountRoutes(database, origin, cookieOptions, credentialLimit(), storage),
+    accountRoutes(
+      database,
+      origin,
+      cookieOptions,
+      credentialLimit(),
+      storage,
+      policy,
+    ),
   )
 
   router.post('/logout', sameOrigin, async (request, response) => {

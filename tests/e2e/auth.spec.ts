@@ -1,4 +1,6 @@
+import { Buffer } from 'node:buffer'
 import { readFile } from 'node:fs/promises'
+import process from 'node:process'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -136,6 +138,82 @@ test.describe('mobile authentication', () => {
   })
 })
 
+test('explains reached account limits on mobile', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const sessions = JSON.parse(
+    process.env.TEXTORA_E2E_WORKFLOW_SESSIONS ?? '{}',
+  ) as Record<string, string>
+  await context.addCookies([
+    {
+      name: 'textora_session',
+      value: sessions.visitor!,
+      url: baseURL!,
+      httpOnly: true,
+      sameSite: 'Lax',
+    },
+  ])
+  const checkPage = async () => {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(320)
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze()
+    expect(violations).toEqual([])
+  }
+  // The infrastructure suite proves enforcement. These responses stand in for a full account.
+  await page.route('**/api/v1/auth/account/usage', (route) =>
+    route.fulfill({
+      json: {
+        storageBytes: { used: 1024 ** 3, limit: 1024 ** 3 },
+        documents: { used: 412, limit: 1000 },
+        sources: { used: 8, limit: 500 },
+        activeAnalyses: { used: 1, limit: 10 },
+        analysisRetentionDays: 90,
+      },
+    }),
+  )
+  await page.route('**/api/v1/documents', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({
+          status: 409,
+          json: {
+            error: {
+              code: 'STORAGE_LIMIT_REACHED',
+              message:
+                'This upload would exceed the storage available to the account.',
+            },
+          },
+        })
+      : route.continue(),
+  )
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/account')
+  const usage = page.getByRole('region', { name: 'Usage and limits' })
+  await expect(usage.getByText('1.0 GiB of 1.0 GiB')).toBeVisible()
+  await expect(usage.getByText('Limit reached')).toHaveCount(1)
+  await expect(usage.getByText('deleted after 90 days')).toBeVisible()
+  await checkPage()
+
+  await page.goto('/documents/new')
+  await page
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Reading notes for the seminar.'),
+    })
+  await page.getByRole('button', { name: 'Add document' }).press('Enter')
+  await expect(page.getByRole('alert')).toHaveText(
+    'Your account has reached its storage or document limit. Delete documents you no longer need, then try again.',
+  )
+  await checkPage()
+})
+
 test('recovers an account using a saved code and exports and deletes personal data', async ({
   page,
   context,
@@ -157,6 +235,15 @@ test('recovers an account using a saved code and exports and deletes personal da
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect(page.getByText('Settings saved.')).toBeVisible()
   await expect(page.getByText('No analysis outcomes yet.')).toBeVisible()
+  const usage = page.getByRole('region', { name: 'Usage and limits' })
+  await expect(usage.getByText('0 of 1,000')).toBeVisible()
+  await expect(usage.getByText('0 B of 1.0 GiB')).toBeVisible()
+  await expect(
+    usage.getByText(
+      'Finished analyses are kept until you delete their documents.',
+    ),
+  ).toBeVisible()
+  await expect(usage.getByText('Limit reached')).toHaveCount(0)
   await page.getByText('Generate recovery code', { exact: true }).click()
   await page.locator('#recovery-password').fill(password)
   await page.getByRole('button', { name: 'Generate code' }).click()

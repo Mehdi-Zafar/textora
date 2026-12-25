@@ -32,7 +32,7 @@ export async function databaseReady(database: PrismaClient) {
       database.libraryLabel.findFirst({ select: { id: true } }),
       database.documentLabel.findFirst({ select: { documentId: true } }),
       database.documentVersion.findFirst({ select: { id: true } }),
-      database.documentVersionUpload.findFirst({ select: { id: true } }),
+      database.documentVersionUpload.findFirst({ select: { sizeBytes: true } }),
       database.documentExtraction.findFirst({ select: { versionId: true } }),
       database.sourceDocument.findFirst({ select: { indexProfile: true } }),
       database.sourcePassage.findFirst({ select: { terms: true } }),
@@ -45,6 +45,7 @@ export async function databaseReady(database: PrismaClient) {
       database.discoveryQuota.findFirst({ select: { provider: true } }),
       database.externalSourceCache.findFirst({ select: { url: true } }),
       database.adminRoleEvent.findFirst({ select: { id: true } }),
+      database.maintenanceRun.findFirst({ select: { id: true } }),
       database.workerHeartbeat.findFirst({ select: { service: true } }),
       database.providerObservation.findFirst({ select: { provider: true } }),
     ])

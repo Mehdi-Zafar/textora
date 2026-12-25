@@ -55,6 +55,15 @@ test('shows administration health only to administrators on mobile', async ({
       .getByRole('region', { name: 'Administrator access audit' })
       .getByText('Administrator access granted'),
   ).toBeVisible()
+  // The worker runs cleanup when it starts.
+  const storage = page.getByRole('region', { name: 'Storage and cleanup' })
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Refresh health' }).click()
+    await expect(storage.getByText('Complete', { exact: true })).toBeVisible({
+      timeout: 2_000,
+    })
+  }).toPass({ timeout: 20_000 })
+  await expect(storage.getByText('Files without a record')).toBeVisible()
   const refresh = page.waitForResponse('**/api/v1/admin/health')
   await page.getByRole('button', { name: 'Refresh health' }).press('Enter')
   expect((await refresh).status()).toBe(200)

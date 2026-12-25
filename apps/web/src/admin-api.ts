@@ -34,6 +34,17 @@ export const administrationHealth = z.object({
     administrators: count,
     pendingDeletion: count,
   }),
+  stored: z.object({
+    documents: count,
+    sources: count,
+    documentBytes: count,
+  }),
+  maintenance: z.object({
+    lastRunAt: date.nullable(),
+    complete: z.boolean().nullable(),
+    lastCompleteAt: date.nullable(),
+    unknownFiles: count.nullable(),
+  }),
   providers: z
     .array(
       z.object({

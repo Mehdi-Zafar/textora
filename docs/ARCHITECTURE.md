@@ -45,7 +45,7 @@ The authenticated administrator dashboard reads `GET /v1/admin/health`. Administ
 
 The dashboard checks API and PostgreSQL readiness, the configured private analyzer’s readiness endpoint, and private storage. About every ten seconds the worker records its dispatch loop outcome and checks Redis with a bounded queue count read. A heartbeat older than 30 seconds is stale, and Redis health is unknown until a fresh heartbeat is available. The single-worker deployment publishes one heartbeat row. Persisted job counts cover queued and runnable jobs, processing jobs, expired leases, and terminal outcomes.
 
-Provider rows show enablement from the API’s configuration and the latest observed outcome from a consented outbound discovery request. Each provider retains one observation with a status and timestamp. Opening or refreshing the dashboard sends no provider requests. Account statistics are aggregate counts of active accounts, administrators, and pending deletions. Administrative responses omit private workspace contents and individual account details. [Access boundaries](SECURITY.md#application-and-data)
+Provider rows show enablement from the API’s configuration and the latest observed outcome from a consented outbound discovery request. Each provider retains one observation with a status and timestamp. Opening or refreshing the dashboard sends no provider requests. Account statistics are aggregate counts of active accounts, administrators, and pending deletions. The **Storage and cleanup** section shows deployment totals for documents, original bytes, and private sources, the outcome of the last cleanup, and the number of stored files without a record. Administrative responses omit private workspace contents and individual account details. [Access boundaries](SECURITY.md#application-and-data)
 
 ### Account settings and data control
 
@@ -55,7 +55,7 @@ Password changes require the current password. Account recovery uses a random si
 
 The account export streams a versioned JSON record array using bounded reads with backpressure. It includes the profile, labels and assignments, owned documents and verified original bytes encoded as base64, extraction snapshots, source text and provenance, jobs, accessible reports, and batches. Credential material, deployment telemetry, and shared provider cache entries stay outside the archive. The stream reads live data, so changes during download can affect its contents. A revoked session or unreadable original can interrupt it. A complete archive parses as one JSON document.
 
-Account deletion requires the current password and the typed confirmation. The API first records deletion intent, restricts account sessions to account status, sign-out and deletion, and excludes the account from report and share access. The account lock fences new document reservations. Document locks fence in-flight publication against cleanup of original and staged blobs. Deleting the user then cascades to remaining workspace rows and credentials. An interrupted cleanup can resume with the account password. Existing downloads and operator backups follow local handling and retention policies. [Account API](../apps/api/openapi.json)
+Account deletion requires the current password and the typed confirmation. The API first records deletion intent, restricts account sessions to account status, sign-out and deletion, and excludes the account from report and share access. The account lock fences new document reservations. Document locks fence in-flight publication against cleanup of original and staged blobs. Deleting the user then cascades to remaining workspace rows and credentials. An interrupted cleanup can resume with the account password, and scheduled cleanup finishes a deletion that started more than an hour ago. Existing downloads and operator backups follow local handling and retention policies. [Account API](../apps/api/openapi.json)
 
 ## Frontend foundation
 
@@ -79,7 +79,7 @@ Each library has a private directory of folders and tags. A ready document can h
 
 Batch upload accepts up to five multipart files within a 24 MiB request. A malformed or over-budget request is rejected before extraction. The server processes eligible files sequentially through the existing bounded extractor and staged blob storage. Files are limited to 10 MiB each and have independent outcomes. A repeated file with the same bytes as an earlier saved item in the same request links to that item. Single-file, source, and batch uploads share one API-process admission slot.
 
-Batch analysis accepts up to five owned document versions and shared private references. Job admission, its idempotency key, and ordered outcomes commit in one PostgreSQL transaction. Repeating the same request with the same key retrieves its batch. The per-account limit is ten active jobs across single and batch submissions. The worker continues to run one job per process. Batch reads resolve job outcomes through the current ownership scope, so a removed job becomes unavailable. The browser lists the ten most recent batches and can open an earlier batch by its saved link.
+Batch analysis accepts up to five owned document versions and shared private references. Job admission, its idempotency key, and ordered outcomes commit in one PostgreSQL transaction. Repeating the same request with the same key retrieves its batch. The per-account active job limit covers single and batch submissions. It defaults to ten, and the operator can change it. The worker continues to run one job per process. Batch reads resolve job outcomes through the current ownership scope, so a removed job becomes unavailable. The browser lists the ten most recent batches and can open an earlier batch by its saved link.
 
 ## Analysis workflow
 
@@ -92,7 +92,7 @@ Use a deterministic queue ID per dispatch and reconcile enqueue failures from pe
 
 ### Local analysis jobs and reports
 
-`POST /v1/analysis-jobs` accepts one ready owned version and up to 20 distinct indexed private sources or other owned document versions. Document references point directly to saved extraction snapshots. The transaction records the selection and original filters before returning 202. The owner can have up to ten active jobs. The worker polls PostgreSQL for eligible deliveries and publishes only a job ID and generation to BullMQ. It uses a deterministic queue ID so repeated dispatch and Redis restarts can be reconciled from PostgreSQL.
+`POST /v1/analysis-jobs` accepts one ready owned version and up to 20 distinct indexed private sources or other owned document versions. Document references point directly to saved extraction snapshots. The transaction records the selection and original filters before returning 202. The owner can have up to ten active jobs by default. The worker polls PostgreSQL for eligible deliveries and publishes only a job ID and generation to BullMQ. It uses a deterministic queue ID so repeated dispatch and Redis restarts can be reconciled from PostgreSQL.
 
 The worker records `preparing`, `comparing`, and `scoring` from observed work. Progress counts completed source attempts. It resolves source ownership again before making bounded analyzer calls, and records coverage per source and comparison mode. PostgreSQL claims use a 90-second lease and a generation that changes on recovery or retry. Transient failures without usable evidence and expired claims can retry up to three attempts. Cancellation updates the durable state immediately. A running analyzer call can finish within its timeout, and a worker that lost its lease or was canceled cannot publish a report.
 
@@ -138,11 +138,31 @@ Uploaded submissions start private. A private source is created through an expli
 
 PostgreSQL records an owner and lifecycle state for each document. Each immutable version has a generated UUID, sequence number, media type, size, and SHA-256 digest. `DocumentStore.create` is the server-side entry point for already validated bytes. It records a staged document before writing the first version to the local adapter, then marks the document ready after the write. A failed write or publication attempts to clean up the staged record and blob. [Public read and delete contract](../apps/api/openapi.json)
 
-Reads match the authenticated owner, document, and version in the database. Downloads verify the stored size and digest and recheck that the version remains readable before sending an attachment. Deletion first moves the document out of the readable state. It removes each blob before deleting the database records. The owner can retry an interrupted deletion, and bytes are inaccessible through the API while cleanup is pending. [Deployment](DEPLOYMENT.md#enable-private-document-storage)
+Reads match the authenticated owner, document, and version in the database. Downloads verify the stored size and digest and recheck that the version remains readable before sending an attachment. Deletion first moves the document out of the readable state. It removes each blob before deleting the database records. The owner can retry an interrupted deletion, scheduled cleanup also completes it, and bytes are inaccessible through the API while cleanup is pending. [Deployment](DEPLOYMENT.md#enable-private-document-storage)
+
+### Account limits
+
+Each account has limits on original file bytes, documents, private sources, and active analyses. The API checks them in the transaction that reserves the new item, while holding the account row lock, so concurrent requests see each other's reservations. Staged documents, version uploads in progress, and documents awaiting deletion count until their files are settled. A request over a limit returns 409 with `STORAGE_LIMIT_REACHED`, `DOCUMENT_LIMIT_REACHED`, or `SOURCE_LIMIT_REACHED`. In a batch, only the files over the limit are rejected. Importing a source that already exists reuses it at any usage. Lowering a limit keeps existing items and blocks additions until usage falls.
+
+`GET /v1/auth/account/usage` returns the owner's usage, limits, and configured retention period. The storage limit covers original files. Extracted text, sources, and reports live in PostgreSQL and are bounded by the per-item limits. [Limit configuration](DEPLOYMENT.md#configure-limits-cleanup-and-retention) · [API contract](../apps/api/openapi.json)
+
+### Cleanup and retention
+
+The analysis worker runs cleanup when it starts and then hourly. After a failed or incomplete run it tries again in five minutes. Each run performs these tasks:
+
+- Finish account deletions, uploads, and version uploads that were interrupted more than an hour ago. An upload transaction ends within 30 seconds, so work in progress is outside this window.
+- Finish document deletions that were interrupted.
+- Remove expired sessions, report links, and cached public sources.
+- Delete finished analyses older than the retention period, if the operator set one. Reports, private links, reference checks, and notifications go with the analysis. Queued and running analyses are kept.
+- Count stored files that have no database record and are more than an hour old.
+
+Deletions use the same locks and order as owner requests, so a repeated or overlapping run is harmless. File tasks handle up to 500 items per run. A file that cannot be removed keeps its record for a later run and leaves the other items unaffected. `MaintenanceRun` stores counts and failed task names for the last 50 runs, without account or document identifiers.
+
+Files without a record are reported and kept, because a restored database or a wrong storage path can make valid files look unknown. Only the operator command removes them. [Operator command](DEPLOYMENT.md#configure-limits-cleanup-and-retention)
 
 ### Document versioning and comparison
 
-An owner can append a PDF, DOCX, or TXT file to a ready document. A committed upload reservation tracks its private storage key. A document row lock fences deletion while the API writes the blob, allocates the next version number, and publishes a new immutable extraction snapshot. Failed publication attempts remove the reservation and its blob. If cleanup is interrupted, document deletion also removes reserved upload keys. Previously published versions stay readable while upload processing is in progress. The version list is paged by descending version number.
+An owner can append a PDF, DOCX, or TXT file to a ready document. A committed upload reservation tracks its private storage key. A document row lock fences deletion while the API writes the blob, allocates the next version number, and publishes a new immutable extraction snapshot. Failed publication attempts remove the reservation and its blob. If that is interrupted, scheduled cleanup removes the reservation and its blob after an hour. Document deletion also removes reserved upload keys. Previously published versions stay readable while upload processing is in progress. The version list is paged by descending version number.
 
 The comparison reads two selected versions and their latest accessible saved reports from one database snapshot. It tests the full extracted text for equality. A line diff preserves the original text and covers up to the first 200 lines and 12,000 UTF-16 units of each version. The result signals truncation or unavailable text explicitly. Saved scores, match settings, and source coverage are shown together for each version. Comparisons retain the original reports and use the same owner and reference checks as report detail reads. [API contract](../apps/api/openapi.json)
 
@@ -198,7 +218,7 @@ The library pages through an owner-scoped list in descending creation order. Tit
 
 `SourceDocument` stores an owner’s original extracted text, its SHA-256 digest, and the extraction and segmentation profiles. The unique key combines the owner, text digest, and both profiles. Text equality is verified before reusing a record. The first successful write preserves its passage layout, and later writes can attach distinct provenance to the same source. Identical provenance is recorded once. `SourceProvenance` records whether the owner supplied a file or pasted text, the title, media type, original file digest when applicable, and any declared license.
 
-`SourcePassage` stores ordered half-open UTF-16 ranges into the original source text. The repository checks that ranges fit the text and preserve supplementary characters. Prisma writes a new source, initial provenance, and passages in one transaction. Reads match the owner and source ID, including paginated passage and provenance reads. Removing a source or its account cascades to the dependent database records. [Data source policy](DATA_SOURCES.md#local-mode)
+`SourcePassage` stores ordered half-open UTF-16 ranges into the original source text. The repository checks that ranges fit the text and preserve supplementary characters. Prisma writes a new source, initial provenance, and passages in one transaction. Reads match the owner and source ID, including paginated passage and provenance reads. `DELETE /v1/sources/:sourceId` removes a source, its passages and provenance, and the owner’s analyses that used it. Removing an account cascades to the same records. [Data source policy](DATA_SOURCES.md#local-mode)
 
 Source import uses the local analyzer and its paragraph ranges. Only explicit requests to `/v1/sources` create comparison sources. They accept multipart files or pasted text, optionally with a license declaration. The result identifies the source to select. List and detail requests expose indexed sources and primary provenance for the signed-in owner.
 

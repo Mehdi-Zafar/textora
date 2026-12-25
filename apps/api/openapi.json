@@ -1122,6 +1122,9 @@
           "404": {
             "$ref": "#/components/responses/DocumentNotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/ServiceError"
+          },
           "413": {
             "$ref": "#/components/responses/ServiceError"
           },
@@ -1182,6 +1185,37 @@
             "$ref": "#/components/responses/DocumentNotFound"
           },
           "500": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceError"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePrivateSource",
+        "summary": "Delete an owned private source and the analyses that used it",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DocumentOrigin"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Source, index, embeddings and dependent analyses deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "404": {
             "$ref": "#/components/responses/ServiceError"
           },
           "503": {
@@ -1517,6 +1551,9 @@
             "$ref": "#/components/responses/ServiceError"
           },
           "403": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "409": {
             "$ref": "#/components/responses/ServiceError"
           },
           "413": {
@@ -3537,6 +3574,9 @@
           "404": {
             "$ref": "#/components/responses/ServiceError"
           },
+          "409": {
+            "$ref": "#/components/responses/ServiceError"
+          },
           "413": {
             "$ref": "#/components/responses/ServiceError"
           },
@@ -4626,6 +4666,43 @@
             "$ref": "#/components/responses/ServiceError"
           },
           "403": {
+            "$ref": "#/components/responses/ServiceError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceError"
+          }
+        }
+      }
+    },
+    "/v1/auth/account/usage": {
+      "get": {
+        "operationId": "getAccountUsage",
+        "summary": "Read stored amounts and limits for the signed-in account",
+        "description": "Uploads and deletions in progress count until their files are settled.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current usage and limits",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountUsage"
+                }
+              }
+            }
+          },
+          "401": {
             "$ref": "#/components/responses/ServiceError"
           },
           "503": {
@@ -8412,7 +8489,7 @@
                 "const": "rejected"
               },
               "reason": {
-                "enum": [400, 413, 415, 422, 503]
+                "enum": [400, 409, 413, 415, 422, 503]
               }
             }
           }
@@ -8971,7 +9048,9 @@
           "backlog",
           "accounts",
           "providers",
-          "audit"
+          "audit",
+          "stored",
+          "maintenance"
         ],
         "properties": {
           "observedAt": {
@@ -9138,6 +9217,98 @@
                 }
               }
             }
+          },
+          "stored": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["documents", "sources", "documentBytes"],
+            "properties": {
+              "documents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sources": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "documentBytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "maintenance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "lastRunAt",
+              "complete",
+              "lastCompleteAt",
+              "unknownFiles"
+            ],
+            "properties": {
+              "lastRunAt": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              },
+              "complete": {
+                "type": ["boolean", "null"]
+              },
+              "lastCompleteAt": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              },
+              "unknownFiles": {
+                "type": ["integer", "null"],
+                "minimum": 0,
+                "description": "Stored files without a database record in the latest scan"
+              }
+            }
+          }
+        }
+      },
+      "AccountAllowance": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["used", "limit"],
+        "properties": {
+          "used": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "AccountUsage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "storageBytes",
+          "documents",
+          "sources",
+          "activeAnalyses",
+          "analysisRetentionDays"
+        ],
+        "properties": {
+          "storageBytes": {
+            "$ref": "#/components/schemas/AccountAllowance"
+          },
+          "documents": {
+            "$ref": "#/components/schemas/AccountAllowance"
+          },
+          "sources": {
+            "$ref": "#/components/schemas/AccountAllowance"
+          },
+          "activeAnalyses": {
+            "$ref": "#/components/schemas/AccountAllowance"
+          },
+          "analysisRetentionDays": {
+            "type": ["integer", "null"],
+            "minimum": 1,
+            "description": "Days a finished analysis is kept, or null when retention is off"
           }
         }
       }

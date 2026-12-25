@@ -5,6 +5,7 @@ import type { createUploadHandlers } from './document-upload.js'
 import { sendError } from './errors.js'
 import type { PrismaClient } from './generated/prisma/client.js'
 import { sha256 } from './hash.js'
+import { defaultLimits } from './quotas.js'
 import type { SemanticIndex } from './semantic-index.js'
 import { SourceIndex } from './source-index.js'
 import { SourceRepository } from './source-repository.js'
@@ -30,6 +31,7 @@ export function sourceRoutes(
   origin: string,
   upload: ReturnType<typeof createUploadHandlers>,
   semantic?: SemanticIndex,
+  limits = defaultLimits,
 ) {
   const router = Router({ caseSensitive: true, strict: true })
   if (!database) {
@@ -40,10 +42,11 @@ export function sourceRoutes(
       ['/', '/:sourceId/rebuild', '/:sourceId/embeddings'],
       unavailable,
     )
+    router.delete('/:sourceId', unavailable)
     return router
   }
 
-  const repository = new SourceRepository(database)
+  const repository = new SourceRepository(database, limits)
   const index = new SourceIndex(database)
   const authenticated = requireSession(database, sessionCookieName(origin))
   const sameOrigin = requireOrigin(origin)
@@ -101,6 +104,24 @@ export function sourceRoutes(
     if (!source) return sendError(response, 404)
     response.json({ source })
   })
+
+  router.delete(
+    '/:sourceId',
+    authenticated,
+    sameOrigin,
+    async (request, response) => {
+      const params = sourceParams.safeParse(request.params)
+      if (
+        !params.success ||
+        !(await repository.delete(
+          response.locals.user.id,
+          params.data.sourceId,
+        ))
+      )
+        return sendError(response, 404)
+      response.status(204).end()
+    },
+  )
 
   router.get(
     '/:sourceId/passages',

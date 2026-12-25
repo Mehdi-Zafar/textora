@@ -1,8 +1,10 @@
 import { z } from 'zod'
+import { lockAccount } from './account-credentials.js'
 import { documentTitle } from './documents.js'
 import { documentMediaType } from './extraction.js'
 import { Prisma, type PrismaClient } from './generated/prisma/client.js'
 import { sha256 } from './hash.js'
+import { defaultLimits, reserveCapacity, type AccountLimits } from './quotas.js'
 
 const maxTextLength = 2_000_000
 const maxPassages = 100_000
@@ -80,7 +82,10 @@ function documentPassages(text: string, spans: [number, number][]) {
 }
 
 export class SourceRepository {
-  constructor(private readonly database: PrismaClient) {}
+  constructor(
+    private readonly database: PrismaClient,
+    private readonly limits: AccountLimits = defaultLimits,
+  ) {}
 
   // Called by trusted server code after the owner explicitly authorizes the prepared source.
   async create(ownerId: string, input: z.input<typeof sourceInput>) {
@@ -114,9 +119,23 @@ export class SourceRepository {
       fingerprint: sha256(JSON.stringify(origin)),
     }
 
+    const key = {
+      ownerId_textSha256_extractionProfile_segmentationProfile: identity,
+    }
     try {
       const source = await this.database.$transaction(
         async (transaction) => {
+          await lockAccount(transaction, ownerId)
+          // Importing the same text again reuses its source, even at the limit.
+          if (
+            !(await transaction.sourceDocument.findUnique({
+              where: key,
+              select: { id: true },
+            }))
+          )
+            await reserveCapacity(transaction, ownerId, this.limits, {
+              sources: 1,
+            })
           const created = await transaction.sourceDocument.create({
             data: { ...identity, text, provenance: { create: originData } },
             select: sourceMetadata,
@@ -143,9 +162,6 @@ export class SourceRepository {
         error.code === 'P2002'
       ))
         throw error
-      const key = {
-        ownerId_textSha256_extractionProfile_segmentationProfile: identity,
-      }
       const existing = await this.database.sourceDocument.findUnique({
         where: key,
         select: { text: true },
@@ -162,6 +178,23 @@ export class SourceRepository {
       })
       return { source, created: false }
     }
+  }
+
+  async delete(ownerId: string, sourceId: string) {
+    return this.database.$transaction(
+      async (tx) => {
+        const removed = await tx.sourceDocument.deleteMany({
+          where: { id: sourceId, ownerId },
+        })
+        if (!removed.count) return false
+        // Analyses that used the source follow it, as they do for document references.
+        await tx.analysisJob.deleteMany({
+          where: { ownerId, sourceIds: { has: sourceId } },
+        })
+        return true
+      },
+      { timeout: 15_000 },
+    )
   }
 
   get(ownerId: string, sourceId: string) {

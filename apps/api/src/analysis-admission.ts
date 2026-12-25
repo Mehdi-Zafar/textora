@@ -39,6 +39,7 @@ export const jobInclude = {
 export async function admit<Result>(
   database: PrismaClient,
   ownerId: string,
+  activeJobs: number,
   operation: (tx: Prisma.TransactionClient, slots: number) => Promise<Result>,
 ) {
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -48,7 +49,7 @@ export async function admit<Result>(
           const active = await tx.analysisJob.count({
             where: { ownerId, state: { in: [...activeJobStates] } },
           })
-          return operation(tx, Math.max(0, 10 - active))
+          return operation(tx, Math.max(0, activeJobs - active))
         },
         { isolationLevel: 'Serializable' },
       )

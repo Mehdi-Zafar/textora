@@ -2,6 +2,7 @@ import { isIP } from 'node:net'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { z } from 'zod'
+import { defaultLimits } from './quotas.js'
 
 const webOrigin = z.url().pipe(
   z.string().refine((value) => {
@@ -64,6 +65,16 @@ function budget(maximum: number) {
     .pipe(z.number().int().min(1).max(maximum))
 }
 
+function wholeNumber(maximum: number) {
+  return z
+    .string()
+    .regex(/^[1-9]\d{0,8}$/)
+    .transform(Number)
+    .pipe(z.number().int().min(1).max(maximum))
+}
+
+const mebibyte = 1024 * 1024
+
 const schema = z.object({
   API_HOST: z
     .string()
@@ -84,6 +95,20 @@ const schema = z.object({
   TEXTORA_STORAGE_DIR: z.preprocess(
     (value) => (value === '' ? undefined : value),
     storagePath.optional(),
+  ),
+  TEXTORA_ACCOUNT_STORAGE_MIB: wholeNumber(1_048_576).default(
+    defaultLimits.storageBytes / mebibyte,
+  ),
+  TEXTORA_ACCOUNT_DOCUMENTS: wholeNumber(100_000).default(
+    defaultLimits.documents,
+  ),
+  TEXTORA_ACCOUNT_SOURCES: wholeNumber(100_000).default(defaultLimits.sources),
+  TEXTORA_ACCOUNT_ACTIVE_JOBS: wholeNumber(100).default(
+    defaultLimits.activeJobs,
+  ),
+  TEXTORA_ANALYSIS_RETENTION_DAYS: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    wholeNumber(3650).optional(),
   ),
   ANALYSIS_SERVICE_URL: z.preprocess(
     (value) => (value === '' ? undefined : value),
@@ -163,6 +188,13 @@ export function loadConfig(environment: NodeJS.ProcessEnv) {
     origin,
     databaseUrl,
     storageDir,
+    limits: {
+      storageBytes: result.data.TEXTORA_ACCOUNT_STORAGE_MIB * mebibyte,
+      documents: result.data.TEXTORA_ACCOUNT_DOCUMENTS,
+      sources: result.data.TEXTORA_ACCOUNT_SOURCES,
+      activeJobs: result.data.TEXTORA_ACCOUNT_ACTIVE_JOBS,
+    },
+    retentionDays: result.data.TEXTORA_ANALYSIS_RETENTION_DAYS,
     analysisUrl,
     analysisToken,
     semanticIndexEnabled: result.data.TEXTORA_SEMANTIC_INDEX_ENABLED,

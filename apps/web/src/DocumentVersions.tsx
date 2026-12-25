@@ -80,9 +80,11 @@ function VersionUpload({ api, ownerId, documentId }: Omit<Props, 'version'>) {
         setError(
           status === 404
             ? 'This document is unavailable.'
-            : status === 413 || status === 415 || status === 422
-              ? 'Textora could not read this file within the upload and extraction limits.'
-              : 'The upload could not be confirmed. Check the version history before trying again.',
+            : status === 409
+              ? 'Your account has reached its storage limit. Delete documents you no longer need, then try again.'
+              : status === 413 || status === 415 || status === 422
+                ? 'Textora could not read this file within the upload and extraction limits.'
+                : 'The upload could not be confirmed. Check the version history before trying again.',
         )
         void client.invalidateQueries({
           queryKey: ['documents', ownerId, 'versions', documentId],

@@ -6,14 +6,22 @@ import {
   connectDatabase,
   createLogger,
   loadConfig,
+  LocalBlobStorage,
+  runMaintenance,
 } from '@textora/api/analysis-runtime'
+import { startMaintenance } from './maintenance.js'
 import { startAnalysisWorker } from './worker.js'
 
 const logger = createLogger()
 try {
-  const { databaseUrl, analysisUrl, analysisToken, discovery } = loadConfig(
-    process.env,
-  )
+  const {
+    databaseUrl,
+    storageDir,
+    retentionDays,
+    analysisUrl,
+    analysisToken,
+    discovery,
+  } = loadConfig(process.env)
   const redisUrl = process.env.REDIS_URL
   if (!databaseUrl || !analysisToken || !redisUrl)
     throw new Error('Incomplete worker configuration.')
@@ -33,13 +41,18 @@ try {
     logger,
     connectedAnalysis(database, discovery, extract),
   )
+  const storage = storageDir ? new LocalBlobStorage(storageDir) : undefined
+  const stopMaintenance = startMaintenance(
+    () => runMaintenance(database, storage, { retentionDays }),
+    logger,
+  )
   logger.info('analysis_worker_started')
   let stopping = false
   async function shutdown() {
     if (stopping) return
     stopping = true
     try {
-      await stop()
+      await Promise.all([stop(), stopMaintenance()])
     } finally {
       await database.$disconnect()
     }

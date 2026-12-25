@@ -38,6 +38,7 @@ import {
   prepareSimilarity,
   scoreFilters,
 } from './similarity-score.js'
+import { defaultLimits } from './quotas.js'
 import { documentText, reportComparison } from './report-comparison.js'
 import { citationMarkerLimit, readCitationData } from './citation-data.js'
 import { citationLinkProfile, linkCitationPage } from './citation-linking.js'
@@ -120,6 +121,7 @@ export function analysisRoutes(
   semantic?: SemanticReview,
   discovery?: DiscoveryRuntime,
   assessment?: AiAssessment,
+  activeJobs = defaultLimits.activeJobs,
 ) {
   const router = Router({ caseSensitive: true, strict: true })
   if (!database) {
@@ -134,7 +136,7 @@ export function analysisRoutes(
   }
   const cookieName = sessionCookieName(origin)
   router.use(requireSession(database, cookieName))
-  router.use('/batches', analysisBatches(database, origin, enabled))
+  router.use('/batches', analysisBatches(database, origin, enabled, activeJobs))
   const sameOrigin = requireOrigin(origin)
   const json = express.json({ limit: '8kb', inflate: false })
   let reportExports = 0
@@ -159,8 +161,12 @@ export function analysisRoutes(
       )
     )
       return sendError(response, 503)
-    const result = await admit(database, ownerId, async (tx, slots) =>
-      slots ? queueJob(tx, ownerId, input.data) : (429 as const),
+    const result = await admit(
+      database,
+      ownerId,
+      activeJobs,
+      async (tx, slots) =>
+        slots ? queueJob(tx, ownerId, input.data) : (429 as const),
     )
     if (typeof result === 'number') return sendError(response, result)
     response.set('Location', `/v1/analysis-jobs/${result.id}`)
@@ -343,7 +349,7 @@ export function analysisRoutes(
           })
         const updated = cancel
           ? await update(database)
-          : await admit(database, ownerId, async (tx, slots) =>
+          : await admit(database, ownerId, activeJobs, async (tx, slots) =>
               slots ? update(tx) : (429 as const),
             )
         if (typeof updated === 'number') return sendError(response, updated)

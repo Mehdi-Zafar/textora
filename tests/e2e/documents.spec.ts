@@ -15,6 +15,9 @@ import {
 
 test.describe.configure({ mode: 'serial' })
 
+// The API allows 16 seconds for extraction, and the first one also starts the analyzer cold.
+const extractionTimeout = 20_000
+
 async function signIn(page: Page, email: string) {
   const password = 'textora test library password'
   await page.goto('/register')
@@ -54,6 +57,7 @@ test('pastes, previews, renames, searches and deletes a private document', async
   browser,
   baseURL,
 }) => {
+  test.setTimeout(60_000)
   await page.goto('/documents')
   await expect(page).toHaveURL('/sign-in')
   await signIn(page, 'library-owner@example.test')
@@ -74,7 +78,7 @@ test('pastes, previews, renames, searches and deletes a private document', async
   await page.getByRole('button', { name: 'Add document' }).click()
   await expect(
     page.getByRole('heading', { name: 'Research notes' }),
-  ).toBeVisible()
+  ).toBeVisible({ timeout: extractionTimeout })
   await expect(page.getByLabel('Extracted document text')).toHaveText(
     original,
     { useInnerText: true },
@@ -122,6 +126,7 @@ test('pastes, previews, renames, searches and deletes a private document', async
 test('chooses and uploads a TXT file on a narrow viewport', async ({
   page,
 }) => {
+  test.setTimeout(60_000)
   await page.setViewportSize({ width: 320, height: 780 })
   await signIn(page, 'library-mobile@example.test')
   await page.getByRole('button', { name: 'Open navigation' }).click()
@@ -148,7 +153,7 @@ test('chooses and uploads a TXT file on a narrow viewport', async ({
   await page.getByRole('button', { name: 'Add document' }).click()
   await expect(
     page.getByRole('heading', { name: 'field-notes.txt' }),
-  ).toBeVisible()
+  ).toBeVisible({ timeout: extractionTimeout })
   await expect(page.getByLabel('Extracted document text')).toHaveText(
     'A file selected from the mobile picker.',
   )
@@ -168,7 +173,6 @@ test('rejects a mislabeled PDF and previews genuine PDF pages and DOCX paragraph
   page,
 }) => {
   test.setTimeout(60_000)
-  const extractionTimeout = 20_000
   await signIn(page, 'library-formats@example.test')
   const fixture = (name: string) =>
     fileURLToPath(new URL(`../fixtures/documents/${name}`, import.meta.url))

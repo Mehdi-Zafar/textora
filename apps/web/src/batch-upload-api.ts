@@ -14,7 +14,7 @@ export const batchUploadResult = z.object({
         z.object({
           index,
           status: z.literal('rejected'),
-          reason: z.literal([400, 413, 415, 422, 503]),
+          reason: z.literal([400, 409, 413, 415, 422, 503]),
         }),
       ]),
     )

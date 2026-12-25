@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Button, Card, buttonClasses } from '@textora/ui'
 import { ApiError, type ApiClient } from './api'
+import { documentSize } from './DocumentLibrary'
 
 type Props = { api: ApiClient; ownerId: string }
 const accountDate = new Intl.DateTimeFormat(undefined, {
@@ -125,6 +126,59 @@ function ProfileSettings({ api, ownerId }: Props) {
           </p>
         </>
       )}
+    </Card>
+  )
+}
+
+const count = new Intl.NumberFormat()
+const allowances = [
+  ['storageBytes', 'Original file storage', documentSize],
+  ['documents', 'Documents', count.format],
+  ['sources', 'Private sources', count.format],
+  ['activeAnalyses', 'Active analyses', count.format],
+] as const
+
+function Usage({ api, ownerId }: Props) {
+  const usage = useQuery({
+    queryKey: ['account', ownerId, 'usage'],
+    queryFn: ({ signal }) => api.accountUsage(signal),
+    retry: false,
+    refetchOnMount: 'always',
+  })
+  return (
+    <Card className="document-card">
+      <section aria-labelledby="account-usage">
+        <h2 id="account-usage">Usage and limits</h2>
+        {usage.isPending && <p role="status">Loading usage…</p>}
+        {usage.isError && (
+          <Button variant="outline" onClick={() => void usage.refetch()}>
+            Retry loading usage
+          </Button>
+        )}
+        {usage.data && (
+          <>
+            <dl className="admin-health-list">
+              {allowances.map(([key, label, format]) => {
+                const { used, limit } = usage.data[key]
+                return (
+                  <div key={key}>
+                    <dt>{label}</dt>
+                    <dd>
+                      {format(used)} of {format(limit)}
+                      {used >= limit && <strong>Limit reached</strong>}
+                    </dd>
+                  </div>
+                )
+              })}
+            </dl>
+            <p>
+              {usage.data.analysisRetentionDays === null
+                ? 'Finished analyses are kept until you delete their documents.'
+                : `Finished analyses and their reports are deleted after ${count.format(usage.data.analysisRetentionDays)} ${usage.data.analysisRetentionDays === 1 ? 'day' : 'days'}. Export any report you want to keep.`}
+            </p>
+          </>
+        )}
+      </section>
     </Card>
   )
 }
@@ -320,6 +374,7 @@ export function AccountSettings({
   return (
     <>
       <ProfileSettings api={api} ownerId={ownerId} />
+      <Usage api={api} ownerId={ownerId} />
       <PasswordSettings
         api={api}
         ownerId={ownerId}

@@ -21,6 +21,8 @@ function uploadError(error: unknown) {
   if (error instanceof ApiError) {
     if (error.status === 401)
       return 'Your session ended. Sign in before trying again.'
+    if (error.status === 409)
+      return 'Your account has reached its storage or document limit. Delete documents you no longer need, then try again.'
     if (error.status === 413)
       return 'The document exceeds the file size, text, or page limit.'
     if (error.status === 415 || error.status === 422)

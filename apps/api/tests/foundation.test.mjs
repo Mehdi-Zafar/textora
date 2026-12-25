@@ -53,7 +53,15 @@ test('configuration defaults to loopback and accepts valid overrides', () => {
       timeoutMs: 45_000,
     },
   }
+  const limits = {
+    storageBytes: 1024 ** 3,
+    documents: 1000,
+    sources: 500,
+    activeJobs: 10,
+  }
   assert.deepEqual(loadConfig({}), {
+    limits,
+    retentionDays: undefined,
     host: '127.0.0.1',
     port: 3000,
     logLevel: 'info',
@@ -72,8 +80,20 @@ test('configuration defaults to loopback and accepts valid overrides', () => {
       TEXTORA_LOG_LEVEL: 'warn',
       TEXTORA_STORAGE_DIR: './data/private',
       TEXTORA_SEMANTIC_INDEX_ENABLED: 'true',
+      TEXTORA_ACCOUNT_STORAGE_MIB: '5',
+      TEXTORA_ACCOUNT_DOCUMENTS: '20',
+      TEXTORA_ACCOUNT_SOURCES: '30',
+      TEXTORA_ACCOUNT_ACTIVE_JOBS: '2',
+      TEXTORA_ANALYSIS_RETENTION_DAYS: '90',
     }),
     {
+      limits: {
+        storageBytes: 5 * 1024 ** 2,
+        documents: 20,
+        sources: 30,
+        activeJobs: 2,
+      },
+      retentionDays: 90,
       host: '::1',
       port: 65535,
       logLevel: 'warn',
@@ -114,6 +134,22 @@ test('invalid configuration reports only the relevant field names', () => {
     {
       fields: ['WEB_ORIGIN', 'DATABASE_URL'],
     },
+  )
+})
+
+test('account limits and retention reject unsafe values', () => {
+  for (const name of [
+    'TEXTORA_ACCOUNT_STORAGE_MIB',
+    'TEXTORA_ACCOUNT_DOCUMENTS',
+    'TEXTORA_ACCOUNT_SOURCES',
+    'TEXTORA_ACCOUNT_ACTIVE_JOBS',
+    'TEXTORA_ANALYSIS_RETENTION_DAYS',
+  ])
+    for (const value of ['0', '-1', '1.5', '1e3', 'none', '99999999'])
+      assert.throws(() => loadConfig({ [name]: value }), { fields: [name] })
+  assert.equal(
+    loadConfig({ TEXTORA_ANALYSIS_RETENTION_DAYS: '' }).retentionDays,
+    undefined,
   )
 })
 

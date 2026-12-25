@@ -3,6 +3,7 @@ import { Badge, Button, Card } from '@textora/ui'
 import { useId, type ReactNode } from 'react'
 import { ApiError, type ApiClient } from './api'
 import { ContentPage } from './AppShell'
+import { documentSize } from './DocumentLibrary'
 
 const date = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -14,6 +15,7 @@ const statuses = {
   online: 'Online',
   complete: 'Complete',
   partial: 'Partial outcome',
+  incomplete: 'Incomplete',
   unresolved: 'Unresolved',
   limited: 'Rate limited',
   'timed-out': 'Timed out',
@@ -40,7 +42,9 @@ const providers = {
 
 function Status({ state }: { state: keyof typeof statuses }) {
   const success = ['ready', 'online', 'complete'].includes(state)
-  const failed = ['unavailable', 'stale', 'timed-out'].includes(state)
+  const failed = ['unavailable', 'stale', 'timed-out', 'incomplete'].includes(
+    state,
+  )
   return (
     <Badge variant={success ? 'success' : failed ? 'error' : 'neutral'}>
       {statuses[state]}
@@ -227,6 +231,59 @@ export function AdminHealth({
               <div>
                 <dt>Pending deletion</dt>
                 <dd>{number.format(data.accounts.pendingDeletion)}</dd>
+              </div>
+            </dl>
+          </HealthPanel>
+          <HealthPanel title="Storage and cleanup">
+            <dl className="admin-health-list">
+              <div>
+                <dt>Stored documents</dt>
+                <dd>{number.format(data.stored.documents)}</dd>
+              </div>
+              <div>
+                <dt>Original file storage</dt>
+                <dd>{documentSize(data.stored.documentBytes)}</dd>
+              </div>
+              <div>
+                <dt>Private sources</dt>
+                <dd>{number.format(data.stored.sources)}</dd>
+              </div>
+              <div>
+                <dt>Last cleanup</dt>
+                <dd>
+                  <Status
+                    state={
+                      data.maintenance.complete === null
+                        ? 'unobserved'
+                        : data.maintenance.complete
+                          ? 'complete'
+                          : 'incomplete'
+                    }
+                  />
+                  {data.maintenance.lastRunAt && (
+                    <Timestamp value={data.maintenance.lastRunAt} />
+                  )}
+                </dd>
+              </div>
+              {data.maintenance.complete === false && (
+                <div>
+                  <dt>Last successful cleanup</dt>
+                  <dd>
+                    {data.maintenance.lastCompleteAt ? (
+                      <Timestamp value={data.maintenance.lastCompleteAt} />
+                    ) : (
+                      'None'
+                    )}
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Files without a record</dt>
+                <dd>
+                  {data.maintenance.unknownFiles === null
+                    ? 'Unknown'
+                    : number.format(data.maintenance.unknownFiles)}
+                </dd>
               </div>
             </dl>
           </HealthPanel>

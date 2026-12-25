@@ -56,3 +56,17 @@ test('validates a dropped file, shows upload progress and allows retry after a s
       .disabled,
   ).toBe(false)
 })
+
+test('explains when an account limit blocks an upload and keeps the selected file', async () => {
+  const { container } = renderUpload(() =>
+    Promise.reject(new ApiError('STORAGE_LIMIT_REACHED', 409)),
+  )
+  fireEvent.drop(container.querySelector('.upload-drop')!, {
+    dataTransfer: { files: [new File(['notes'], 'notes.txt')] },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Add document' }))
+  await screen.findByText(
+    'Your account has reached its storage or document limit. Delete documents you no longer need, then try again.',
+  )
+  expect(screen.getByText('Selected notes.txt')).toBeTruthy()
+})

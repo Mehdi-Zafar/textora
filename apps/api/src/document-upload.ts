@@ -14,6 +14,7 @@ import {
   type SavedExtraction,
 } from './extraction.js'
 import { sha256 } from './hash.js'
+import { LimitError } from './quotas.js'
 import { maxDocumentBytes, StorageError } from './storage.js'
 
 const fileTypes = {
@@ -339,7 +340,9 @@ export function createUploadHandlers(extract: ExtractDocument | undefined) {
                 : error instanceof ExtractionUnavailable ||
                     error instanceof StorageError
                   ? 503
-                  : undefined
+                  : error instanceof LimitError
+                    ? 409
+                    : undefined
             if (!status) throw error
             items.push({ index, status: 'rejected', reason: status })
           }

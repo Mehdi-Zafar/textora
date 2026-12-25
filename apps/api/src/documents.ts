@@ -11,6 +11,7 @@ import type {
   PrismaClient,
 } from './generated/prisma/client.js'
 import { sha256 } from './hash.js'
+import { defaultLimits, reserveCapacity, type AccountLimits } from './quotas.js'
 import { StorageError, validBlobSize, type BlobStorage } from './storage.js'
 
 export const documentTitle = z
@@ -117,6 +118,7 @@ export class DocumentStore {
   constructor(
     private readonly database: PrismaClient,
     private readonly storage: BlobStorage,
+    private readonly limits: AccountLimits = defaultLimits,
   ) {}
 
   async create(
@@ -133,6 +135,10 @@ export class DocumentStore {
     const document = await this.database.$transaction(async (tx) => {
       const owner = await lockAccount(tx, ownerId)
       if (!owner || owner.deletionStartedAt) throw new StorageError()
+      await reserveCapacity(tx, ownerId, this.limits, {
+        documents: 1,
+        storageBytes: data.byteLength,
+      })
       return tx.document.create({
         data: {
           ownerId,
@@ -186,9 +192,14 @@ export class DocumentStore {
     const metadata = storedVersion(mediaType, data, extraction)
     // A committed reservation tracks any blob left behind by an interrupted upload.
     const upload = await this.database.$transaction(async (tx) => {
+      const owner = await lockAccount(tx, ownerId)
+      if (!owner || owner.deletionStartedAt) return null
       if ((await lockDocument(tx, ownerId, documentId)) !== 'READY') return null
+      await reserveCapacity(tx, ownerId, this.limits, {
+        storageBytes: data.byteLength,
+      })
       return tx.documentVersionUpload.create({
-        data: { documentId },
+        data: { documentId, sizeBytes: data.byteLength },
         select: { id: true },
       })
     })
@@ -226,27 +237,29 @@ export class DocumentStore {
       return version
     } finally {
       if (!published)
-        await this.database
-          .$transaction(
-            async (tx) => {
-              // A committed version owns the key, including after an ambiguous commit response.
-              await lockDocument(tx, ownerId, documentId)
-              if (
-                await tx.documentVersion.findUnique({
-                  where: { id: upload.id },
-                  select: { id: true },
-                })
-              )
-                return
-              await this.storage.remove(upload.id)
-              await tx.documentVersionUpload.deleteMany({
-                where: { id: upload.id, documentId },
-              })
-            },
-            { timeout: 30_000 },
-          )
-          .catch(() => {})
+        await this.discardUpload(ownerId, documentId, upload.id).catch(() => {})
     }
+  }
+
+  async discardUpload(ownerId: string, documentId: string, uploadId: string) {
+    await this.database.$transaction(
+      async (tx) => {
+        // A committed version owns the key, including after an ambiguous commit response.
+        await lockDocument(tx, ownerId, documentId)
+        if (
+          await tx.documentVersion.findUnique({
+            where: { id: uploadId },
+            select: { id: true },
+          })
+        )
+          return
+        await this.storage.remove(uploadId)
+        await tx.documentVersionUpload.deleteMany({
+          where: { id: uploadId, documentId },
+        })
+      },
+      { timeout: 30_000 },
+    )
   }
 
   async version(ownerId: string, documentId: string, versionId: string) {
@@ -423,7 +436,7 @@ export class DocumentStore {
     }
   }
 
-  private async purge(ownerId: string, id: string, states: DocumentState[]) {
+  async purge(ownerId: string, id: string, states: DocumentState[]) {
     const claimed = await this.database.document.updateMany({
       where: { id, ownerId, state: { in: states } },
       data: { state: 'DELETING' },
