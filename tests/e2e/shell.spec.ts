@@ -84,3 +84,43 @@ test.describe('mobile shell', () => {
     await expect(page.getByRole('status')).toHaveText('Ready')
   })
 })
+
+test('the content policy blocks injected code and framing without breaking the app', async ({
+  page,
+}) => {
+  const violations: string[] = []
+  await page.exposeFunction('reportViolation', (directive: string) => {
+    violations.push(directive)
+  })
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      void (
+        window as unknown as { reportViolation: (name: string) => void }
+      ).reportViolation(event.effectiveDirective)
+    })
+  })
+  const response = await page.goto('/')
+  const headers = response!.headers()
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'")
+  expect(headers['x-content-type-options']).toBe('nosniff')
+  expect(headers['referrer-policy']).toBe('no-referrer')
+  // The page keeps its own copy for web servers that send no policy.
+  await expect(
+    page.locator('meta[http-equiv="Content-Security-Policy"]'),
+  ).toHaveAttribute('content', /script-src 'self'/)
+
+  await expect(
+    page.getByRole('heading', { name: 'Beyond the words.' }),
+  ).toBeVisible()
+  await page.getByRole('link', { name: 'Service status' }).first().click()
+  await expect(page.getByRole('status')).toHaveText('Ready')
+  expect(violations).toEqual([])
+
+  await page.evaluate(() => {
+    const script = document.createElement('script')
+    script.textContent = 'document.documentElement.dataset.injected = "true"'
+    document.body.append(script)
+  })
+  await expect.poll(() => violations).toContain('script-src-elem')
+  await expect(page.locator('html')).not.toHaveAttribute('data-injected')
+})

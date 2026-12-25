@@ -6,6 +6,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { contentPolicy, pageHeaders } from './content-policy.js'
 import { normalizeApiBase } from './src/api-base.js'
 
 const envDir = fileURLToPath(new URL('../../', import.meta.url))
@@ -38,7 +39,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     envDir,
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), contentPolicy],
     server: {
       host: '127.0.0.1',
       port: port(env.WEB_PORT, 5173, 'WEB_PORT'),
@@ -57,7 +58,7 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
-    preview: { host: '127.0.0.1', strictPort: true },
+    preview: { host: '127.0.0.1', strictPort: true, headers: pageHeaders },
     test: {
       environment: 'jsdom',
       setupFiles: ['./tests/setup.ts'],

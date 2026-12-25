@@ -2,14 +2,36 @@ import logging
 import os
 import sys
 
+# Python raises these before it changes the file system or starts a process. The hook limits
+# mistakes and pure Python exploits. Native code can bypass it, so deployments still need
+# process isolation.
+BLOCKED_EVENTS = {
+    "_winapi.CreateProcess",
+    "os.chmod",
+    "os.chown",
+    "os.exec",
+    "os.fork",
+    "os.forkpty",
+    "os.kill",
+    "os.link",
+    "os.mkdir",
+    "os.posix_spawn",
+    "os.remove",
+    "os.rename",
+    "os.rmdir",
+    "os.spawn",
+    "os.startfile",
+    "os.symlink",
+    "os.system",
+    "os.truncate",
+    "os.utime",
+    "pty.spawn",
+    "subprocess.Popen",
+}
+
 
 def limit_operations(event: str, arguments: tuple) -> None:
-    if event.startswith("socket.") or event in {
-        "subprocess.Popen",
-        "os.system",
-        "os.exec",
-        "os.spawn",
-    }:
+    if event.startswith(("shutil.", "socket.")) or event in BLOCKED_EVENTS:
         raise PermissionError
     if event == "open" and arguments[2] & (os.O_WRONLY | os.O_RDWR | os.O_CREAT):
         raise PermissionError

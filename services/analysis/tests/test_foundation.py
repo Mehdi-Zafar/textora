@@ -55,7 +55,7 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_health_routes_match_fixture_and_internal_openapi(self):
-        openapi = (await self.client.get("/openapi.json")).json()
+        openapi = self.app.openapi()
         request_ids = set()
 
         for path, body in CONTRACT["health"].items():

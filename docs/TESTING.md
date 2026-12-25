@@ -213,6 +213,17 @@ Run `npm run test:infrastructure` for account limits at and over each boundary, 
 
 The frontend suite covers usage, reached limits, the retention notice, and cleanup states. Run `npm run test:e2e` for usage on a new account, limit messages at 320 px with tagged accessibility rules, and the result of a real worker cleanup in **Administration**. The browser limit messages use substituted responses. [Cleanup and retention](ARCHITECTURE.md#cleanup-and-retention)
 
+## Security regression suite
+
+The suite reads the operations from [the API contract](../apps/api/openapi.json) and mounts the same routes as the server, so a new endpoint is covered once it is documented. An undocumented route fails the suite.
+
+- `npm run test --workspace @textora/api` checks every private operation without a session, every write with a missing or foreign origin, the browser headers on successful and failed responses, and a hostile phrase check. The first two confirm that no private data was read or changed.
+- `npm run test:infrastructure` gives two accounts one record of every private kind in PostgreSQL. The second account requests each record of the first through every endpoint. It must receive the same answer as for a record that does not exist, and the first account's rows must stay unchanged. The suite also tries mismatched parent records and private identifiers in request bodies.
+- `npm run test:python` starts parser processes that try to change files, start programs, and open connections.
+- `npm run test:e2e` checks that the built page works under its content policy and that the browser refuses an injected script.
+
+Run `npm run audit:dependencies` before a release. It needs network access to the npm and Python advisory services, so it is separate from the deterministic gate. [Review findings](SECURITY.md#j03-security-review)
+
 ## Root commands introduced progressively
 
 | Command | Intended function |

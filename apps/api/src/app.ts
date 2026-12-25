@@ -31,6 +31,15 @@ function healthRoutes(isReady: () => Promise<boolean>) {
   return router
 }
 
+// Responses hold private data and are never documents, frames or shared resources.
+const securityHeaders = {
+  'Cache-Control': 'no-store',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+}
+
 const parserErrors = new Map([
   ['entity.parse.failed', 400],
   ['request.size.invalid', 400],
@@ -50,7 +59,7 @@ export function createApp(
   app.use((_request, response, next) => {
     const requestId = randomUUID()
     const startedAt = performance.now()
-    response.set({ 'X-Request-ID': requestId, 'Cache-Control': 'no-store' })
+    response.set({ ...securityHeaders, 'X-Request-ID': requestId })
     response.once('finish', () => {
       logger.info(
         {

@@ -25,6 +25,10 @@ export function eligiblePhrase(
   bibliography: readonly [number, number] | null,
 ) {
   if (text.match(/[\p{L}\p{M}\p{N}]+/gu)?.join(' ') === phrase) return false
+  // Both ends of the search only move forward, so one pass over the quotations is enough.
+  const quotes = [...quotations].sort(([left], [right]) => left - right)
+  let nextQuote = 0
+  let quotedUntil = 0
   const wordOrIdentifier = /[\p{L}\p{M}\p{N}@_+]/u
   for (
     let start = text.indexOf(phrase);
@@ -32,6 +36,8 @@ export function eligiblePhrase(
     start = text.indexOf(phrase, start + phrase.length)
   ) {
     const end = start + phrase.length
+    while (nextQuote < quotes.length && quotes[nextQuote]![0] < end)
+      quotedUntil = Math.max(quotedUntil, quotes[nextQuote++]![1])
     const before = text.slice(Math.max(0, start - 2), start)
     const after = text.slice(end, end + 2)
     if (
@@ -43,8 +49,7 @@ export function eligiblePhrase(
       continue
     if (bibliography && start < bibliography[1] && end > bibliography[0])
       continue
-    if (!quotations.some(([left, right]) => start < right && end > left))
-      return true
+    if (quotedUntil <= start) return true
   }
   return false
 }

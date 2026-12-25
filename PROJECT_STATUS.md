@@ -1,11 +1,11 @@
 # Project status
 
-Updated 2026-12-25.
+Updated 2026-12-26.
 
 | Item | Status |
 | --- | --- |
-| Last completed | J02 — Storage and resource management |
-| Next | J03 — Security review |
+| Last completed | J03 — Security review |
+| Next | J04 — Accessibility review |
 | Blocked | H04 — Independent benchmark pending calibration and holdout cohorts |
 | Working tree baseline | Empty Git repository on unborn `master` before A01 |
 
@@ -71,6 +71,8 @@ J01 adds **Administration** for accounts granted deployment administrator access
 
 J02 adds per-account limits on original file storage, documents, private sources, and active analyses. **Account** shows usage against each limit, and upload pages explain a reached limit. The worker cleans up interrupted uploads and deletions, expired sessions and links, and expired cached sources. Operators can set a retention period for finished analyses and preview cleanup with a dry run. **Administration** shows storage totals and the last cleanup. The API can also delete a private source with the analyses that used it. [Limits and cleanup](docs/ARCHITECTURE.md#account-limits) · [Configuration](docs/DEPLOYMENT.md#configure-limits-cleanup-and-retention)
 
+J03 reviews authentication, authorization, parsing, retrieval, dependencies, and sensitive data handling. It found no critical defect. Parser processes can no longer delete or rename files or start programs, a crafted document can no longer stall the API, and the built page has a Content Security Policy. A regression suite checks every documented endpoint without a session, from a foreign origin, and from another account. [Findings and remaining risks](docs/SECURITY.md#j03-security-review)
+
 ## Decisions and limits
 
 - Use Node.js 24 LTS, npm 11, Python 3.13, PostgreSQL 17 with pgvector, and Redis Open Source 8 with BullMQ on a single machine. A02 uses TypeScript 6.0 in the supported typescript-eslint range and Ruff for Python linting and formatting. [Decisions](docs/DECISIONS.md)
@@ -98,6 +100,8 @@ J02 adds per-account limits on original file storage, documents, private sources
 - GitHub Actions runs on Ubuntu 24.04 with pinned action commits and a read-only repository token. The first hosted run is tracked in GitHub Actions. [Workflow](.github/workflows/ci.yml)
 
 ## Validation
+
+- J03 passed lint, formatting, type checks, production builds, 135 JavaScript tests (2 workspace, 80 API, and 53 frontend), 100 Python tests, 81 infrastructure test entries, and 19 Chromium tests. Seven opt-in model artifact checks were skipped, so the stricter parser process limits have not been run with the real embedding or assessment models. `npm audit` and `uv audit` reported no known vulnerabilities, and `npm ci` installed the patched lockfile. The suites ran separately on a machine shared with other workloads. One frontend run beside the Python suite had two timeouts, and a run on its own passed. Removing one ownership check and one origin check from the compiled API made the matching security tests fail, as intended. PostgreSQL applied all 18 migrations and found none pending on redeployment. Vite warned about the 528.39 kB initial JavaScript chunk. [Security regression suite](docs/TESTING.md#security-regression-suite)
 
 - J02 passed lint, formatting, type checks, production builds, 130 JavaScript tests (2 workspace, 75 API, and 53 frontend), 87 Python tests, 75 infrastructure test entries, and 18 Chromium tests. Seven opt-in model artifact checks were skipped. The suites ran separately on a machine shared with other workloads, not as one `npm run check:ci` run. PostgreSQL applied all 18 migrations and found none pending on redeployment. Removing the account lock or the one-hour safety age made the matching storage test fail, as intended. Earlier frontend runs timed out under heavy load, and a run capped at three workers passed. The first browser run stopped when a cold extraction took 5.5 seconds and the assertion allowed five. The two affected upload tests now allow 20 seconds, like the other extraction assertions, and `node tests/e2e/run.mjs --workers=2` passed. While checking the baseline, the Docker clock was seen drifting by up to about two seconds from Windows, so administration backlog counts compare job times with the application clock. Vite warned about the 528.36 kB initial JavaScript chunk. [Storage checks](docs/TESTING.md#storage-limits-cleanup-and-retention)
 

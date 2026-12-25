@@ -78,6 +78,7 @@ def create_app(
         version="0.0.0",
         docs_url=None,
         redoc_url=None,
+        openapi_url=None,
         redirect_slashes=False,
     )
 

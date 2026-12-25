@@ -198,6 +198,8 @@ Start the Express API first, then run `npm run dev --workspace @textora/web` fro
 
 The default browser API prefix is `/api`. Set `VITE_API_BASE_URL` to a same-origin path reserved for API requests to customize it at build time. The Vite development and preview servers forward that prefix to `API_HOST` and `API_PORT` and strip it before forwarding. For a standalone build, give the web server the same proxy rule and serve the frontend’s `index.html` for client-side routes. Keep secrets in server-only environment variables. [Vite environment variables](https://vite.dev/guide/env-and-mode.html) · [Vite proxy options](https://vite.dev/config/server-options.html#server-proxy)
 
+The built page includes a Content Security Policy. A standalone web server must also send the headers listed in [content-policy.ts](../apps/web/content-policy.ts), because browsers ignore the framing rule inside a page. The preview server sends them.
+
 Build the frontend with `npm run build --workspace @textora/web`. For a local check of that bundle, run `npm run preview --workspace @textora/web`. Use the same API prefix for the build and preview.
 
 ## Bring-up plan
