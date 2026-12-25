@@ -93,6 +93,19 @@ npm run start --workspace @textora/api
 
 Account routes return 503 until `DATABASE_URL` is configured. A configured database must have the migrations applied before the API reports readiness. In the browser, open **Create an account** in the navigation, submit the form, and continue to **Sign in**. Open **Account** to see the email address or sign out. [API contract](../apps/api/openapi.json)
 
+Open **Account** to save a display name, enable private notifications, or download a JSON workspace archive. Under **Password and recovery**, generate and save a single-use recovery code while you know your password. **Forgot your password?** uses that saved code. Recovery requires advance enrollment and uses the local account database. After a recovery or password change, sign in again and generate a new code. If a storage failure interrupts account deletion, sign in to **Account** and finish deletion after storage is available. [Account controls](ARCHITECTURE.md#account-settings-and-data-control)
+
+### Enable administration access
+
+Apply the latest API migrations and build the API. Sign in to the account you intend to administer the deployment with and read its `user.id` from the authenticated `GET /v1/auth/me` response. From a trusted shell configured with the deployment’s `DATABASE_URL`, use that account UUID with the local operator command.
+
+```sh
+npm run admin:access --workspace @textora/api -- grant <account-uuid>
+npm run admin:access --workspace @textora/api -- revoke <account-uuid>
+```
+
+Refresh the browser session to see the **Administration** navigation link. Revocation takes effect on the next server request. Start the analysis worker to populate the Redis and worker sections. Provider observations appear after actual requests made with consent. [Administration architecture](ARCHITECTURE.md#administration-health)
+
 ### Enable private document storage
 
 Set `TEXTORA_STORAGE_DIR` in `.env`, for example `./data/documents`, and deploy the latest API migrations using the command above. The API creates missing directories. On POSIX, an existing storage root must grant access only to the API service owner. On Windows, set the folder ACL so only the API service account and trusted operators can access it. Use a dedicated directory with trusted parents and keep it outside any static server root. Use an ordinary local directory or a private mounted volume. [API contract](../apps/api/openapi.json)
@@ -104,6 +117,49 @@ With storage configured, readiness checks that the directory is usable. After a 
 Generate a shared secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"` and place it in the repository `.env` as `TEXTORA_ANALYSIS_TOKEN`. Start the API and the analysis service with that same local configuration. Start the analysis service from `services/analysis` with `uv run --locked --env-file ../../.env python -m textora_analysis`. Keep its port private. Use the **Documents** navigation link after signing in. [API contract](../apps/api/openapi.json)
 
 The local extractor handles one upload at a time. File bytes are capped at 10 MiB, extracted and normalized text at two million UTF-16 units each, and a document at 50,000 words and 100 PDF pages. DOCX package metadata is bounded to 1,024 entries and 32 MiB of declared expanded data, with an 8 MiB limit on each XML part read. Malformed files fail validation. Encrypted or text-free PDFs remain downloadable and show their preview status. OCR is a later feature. The parser subprocess has a 12-second wall timeout and Linux address-space and CPU limits. On Windows, use the same application bounds and wall timeout. [Security design](SECURITY.md)
+
+### Enable local analysis jobs
+
+Apply the API migrations and run the API, analyzer, and one worker for this deployment. The worker reads `DATABASE_URL`, `REDIS_URL`, `ANALYSIS_SERVICE_URL`, and `TEXTORA_ANALYSIS_TOKEN` from the same private environment as the API. Set the Redis URL to the authenticated development instance described above.
+
+```sh
+npm run db:migrate --workspace @textora/api
+npm run build --workspace @textora/worker
+npm run start --workspace @textora/worker
+```
+
+Queued jobs remain in PostgreSQL while the worker or Redis is offline. Start the worker again to dispatch pending jobs and recover expired work. Keep the worker, Redis and analyzer on private connections. After signing in, open **Analyses** in the navigation or **Analyze document** on a readable document's details page. The browser offers the owning account's job history, progress controls and saved report overview. [API contract](../apps/api/openapi.json)
+
+### Discovery provider configuration
+
+The API and analysis worker share the following server-only settings. Leave discovery off for local-only deployments. Connected search requires the global switch and at least one configured search provider. Apply the database migrations and enable the same providers on the API and worker. The browser exposes those choices under **Connected discovery** and asks for consent to send one exact phrase. Crossref is a separate server-side DOI lookup with its own consent and optional operator email. [Provider contract](ARCHITECTURE.md#discovery-provider-contract)
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `TEXTORA_CONNECTED_DISCOVERY` | `false` | Global outbound discovery opt-in |
+| `TEXTORA_CROSSREF_ENABLED` | `false` | Crossref DOI lookup opt-in |
+| `TEXTORA_CROSSREF_MAILTO` | Empty | Optional operator contact sent to Crossref |
+| `TEXTORA_OPENALEX_ENABLED` | `false` | OpenAlex metadata search opt-in |
+| `TEXTORA_OPENALEX_FREE_KEY` | Empty | Optional dedicated free OpenAlex key with zero prepaid balance |
+| `TEXTORA_EUROPE_PMC_ENABLED` | `false` | Europe PMC discovery with licensed PMC XML retrieval |
+| `TEXTORA_SEARXNG_URL` | Empty | Operator-managed HTTPS or loopback HTTP origin for SearXNG |
+| `TEXTORA_DISCOVERY_REQUESTS_PER_PROVIDER` | `3` | Maximum dispatched requests per provider per job |
+| `TEXTORA_DISCOVERY_CANDIDATES_PER_REQUEST` | `10` | Maximum candidates returned per request |
+| `TEXTORA_DISCOVERY_TIMEOUT_MS` | `45000` | Wall budget per discovery job in milliseconds |
+
+Operators can lower the three numeric limits. Keep one shared Crossref runtime per calling process. Its pacing and cooldown state are process-local. Apply the OpenAlex quota migration before starting internal OpenAlex calls, and share the same PostgreSQL database between calling processes. OpenAlex requires both the global discovery flag and its own opt-in. [OpenAlex search profile](DATA_SOURCES.md#openalex-search-profile)
+
+To allow reference verification, apply the database migrations and set `TEXTORA_CONNECTED_DISCOVERY=true` and `TEXTORA_CROSSREF_ENABLED=true` in the API environment. In **Citation review**, the report owner can inspect a DOI and explicitly approve a Crossref lookup. [Reference verification](ARCHITECTURE.md#reference-verification)
+
+Europe PMC uses free catalog search. Its public full-text transport calls only the allowlisted PMC EFetch endpoint for eligible records and passes XML to the private analyzer. OpenAlex and SearXNG supply search coverage and bibliographic candidates. [Europe PMC article profile](DATA_SOURCES.md#europe-pmc-article-profile)
+
+For SearXNG, use an origin serving the `/search` route and enable `json` in the instance's `search.formats` setting. Configure the general category with the engines you permit to receive searches. The runtime requires both the global discovery flag and the configured origin. SearXNG shares the PostgreSQL pacing ledger across callers. [SearXNG search settings](https://docs.searxng.org/admin/settings/settings_search.html) · [SearXNG search profile](DATA_SOURCES.md#searxng-search-profile)
+
+### Private passage embeddings
+
+To enable owner-authorized indexing, set `TEXTORA_SEMANTIC_INDEX_ENABLED=true` in the API environment and `TEXTORA_EMBEDDING_MODEL_DIR` to the absolute directory containing the pinned MiniLM float32 weight and tokenizer files in the Python analyzer environment. Launch the analyzer with `uv run --locked --group embeddings --project services/analysis python -m textora_analysis` so the optional runtime is installed for that launch. The source indexing API builds or replaces the current profile on demand and keeps the resulting vectors in private PostgreSQL storage. Semantic report review remains disabled by the shipped evaluation policy. [Model setup](TESTING.md#embedding-feasibility-checks) · [F05 evaluation](EVALUATION.md#f05-held-out-semantic-evaluation)
+
+For the H02 research harness, set `TEXTORA_AI_ASSESSMENT_MODEL_DIR` in the private Python analyzer environment to the directory holding the pinned Tamarillo tokenizer and ONNX file. Use the same locked optional dependencies and service bearer token as the other internal analyzer routes. The public report follows the checked-in H04 release policy. [Artifact setup](TESTING.md#ai-assessment-feasibility-checks) · [Current assessment status](EVALUATION.md#h04-evaluation-status)
 
 ## Run the frontend
 

@@ -2,7 +2,7 @@
 
 *Beyond the words.*
 
-Textora is a planned open-source academic integrity and document intelligence workspace. Its first usable release will compare English PDF, DOCX, TXT, and pasted text against sources the user deliberately authorizes. Reports will show matching passages and what the analysis covered. The local workflow will run on a CPU beside self-hosted services and will require no paid API.
+Textora is an open-source academic integrity and document intelligence workspace. It compares English PDF, DOCX, TXT, and pasted text against sources the user authorizes. Reports show matching passages and what the analysis covered. The local workflow runs on a CPU with self-hosted services and requires no paid API.
 
 ## Repository status
 
@@ -35,9 +35,11 @@ To enable registration and sessions, configure PostgreSQL and apply the account 
 
 ## Run the frontend
 
-With the Express API running, start the web workspace with `npm run dev --workspace @textora/web` and open `http://127.0.0.1:5173`. Use the navigation to create an account or sign in. Once signed in, open **Account** to end the current session. [Frontend setup](docs/DEPLOYMENT.md#run-the-frontend) · [Account setup](docs/DEPLOYMENT.md#enable-accounts)
+With the Express API running, start the web workspace with `npm run dev --workspace @textora/web` and open `http://127.0.0.1:5173`. Use the navigation to create an account or sign in. Open **Account** to set up a recovery code, manage notifications, download personal data, or delete the account. [Frontend setup](docs/DEPLOYMENT.md#run-the-frontend) · [Account setup](docs/DEPLOYMENT.md#enable-accounts)
 
 Enable the private analysis service to upload PDF, DOCX, TXT, or pasted text. The **Documents** library supports preview, title search, rename, original-file download, and deletion. [Document setup](docs/DEPLOYMENT.md#enable-document-uploads-and-previews)
+
+Start the local worker, add a submission and a reference to **Documents**, and choose **Analyze document** from the submission. Select the reference and queue the analysis. Open the report to review matched passages, apply filters, export the active view, or create a private link for its summary. [Local analysis setup](docs/DEPLOYMENT.md#enable-local-analysis-jobs) · [Exports and sharing](docs/ARCHITECTURE.md#report-exports-and-private-links)
 
 ## Product scope
 

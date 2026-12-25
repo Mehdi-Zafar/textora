@@ -30,11 +30,61 @@ The infrastructure suite also deploys the Prisma migrations twice in the disposa
 
 Phase B checks multipart validation, search pagination, ownership of previews and renames, and snapshot deletion. Python fixtures exercise BOM handling, DOCX paragraph and heading extraction, PDF pages and encryption, parsing limits, the token-authenticated extraction endpoint, and JavaScript round-trips of UTF-16 ranges.
 
+C01 uses the same disposable PostgreSQL suite to check source, passage, and provenance isolation across two owners. It exercises concurrent duplicates, distinct provenance and profiles, UTF-16 boundaries, batched insertion, cursor pagination, foreign keys, and cascading deletes.
+
+C02 checks explicit source import, repeated file and text input, lexical lookup, cross-account isolation, rebuilds, and recovery of an unindexed source. The Chromium suite also imports a DOCX through the real analyzer and retrieves the matching passage range through the public API.
+
+C04 checks maximal extension up to mismatches and input boundaries, repeated phrases at distinct alignments, removal of redundant seeds, and output truncation after extension. JavaScript round-trips the original UTF-16 slices across normalization and line breaks. The end-to-end suite uses the real analyzer and PostgreSQL to verify extended source evidence, same-origin authorization, and cross-account denial through the public endpoint.
+
+C05 checks substitutions, insertions, deletions, small word reorders, alignment replay, reverse search near a passage boundary, and unrelated text. The fixtures verify that unchanged runs leave room for edited candidates and that candidate and output limits are reported independently. Chromium checks both original UTF-16 excerpts for an edited private-source passage and verifies the endpoint's session, origin, and ownership checks. [Near-exact matching architecture](ARCHITECTURE.md#near-exact-matching)
+
+C06 uses the score oracle for exact precedence, multi-source overlap, minimum length, gaps, UTF-16 exclusion boundaries, and the distinction between zero similarity and unavailable scoring. C08–C10 use disposable PostgreSQL and Redis to verify durable queue dispatch, duplicate delivery, stale lease recovery, retries, cancellation during an analyzer call, partial coverage, and report retrieval and deletion. Chromium runs the real worker and analyzer for the upload-to-report API workflow with two sources. [Analysis jobs and reports](ARCHITECTURE.md#local-analysis-jobs-and-reports)
+
+D01–D03 cover mixed reference selection, invalid settings, queue rejection, recorded progress, cancellation, retry races, zero scores and unavailable coverage. The database checks cover reference-version ownership, history isolation, report overview projection, filtering by a reference version, and deletion of reports that used a removed reference. Chromium opens analysis creation from a private document at 320 px, selects an owned document and indexed source, queues the job, and opens and reloads its report. [Analysis jobs and reports](ARCHITECTURE.md#local-analysis-jobs-and-reports)
+
+D04 tests rendering from the report's submitted version, overlap, supplementary and combining characters, literal markup, part boundaries, keyboard focus, and retry and empty states. The database suite checks the range response and denies reads before report publication and from unauthorized sessions. The Chromium workflow reviews saved exact and near-exact passages at 320 px and checks range endpoint isolation. [Analysis jobs and reports](ARCHITECTURE.md#local-analysis-jobs-and-reports)
+
+D05 tests source selection, match-to-source navigation, missing provenance, truncated and unavailable coverage, and source details when the submitted text is unavailable. The database suite verifies per-source word counts, saved ranges, and authorization. Chromium checks provenance for both an imported source and a document version, switches source highlights, and verifies that overlapping source word counts leave the overall match count accurate. [Analysis jobs and reports](ARCHITECTURE.md#local-analysis-jobs-and-reports)
+
+D06 tests single-match retrieval and access isolation, occurrence changes, comparison recovery, truncation labels, and links to authorized sources. The matcher tests replay original ranges for substitutions, insertions, deletions, and alignment groups. Chromium compares original Unicode passages on a narrow screen and checks saved differences and citation context from document snapshots. [Analysis jobs and reports](ARCHITECTURE.md#local-analysis-jobs-and-reports)
+
+D07 tests score and highlight agreement with overlapping matches, partially excluded passages, and near-exact gaps. The API suite checks exclusion scope, origin enforcement, and preservation of the saved report. The browser tests apply and reset filters, update source contributions, and keep the active view visible when a filter request fails. [Analysis jobs and reports](ARCHITECTURE.md#local-analysis-jobs-and-reports)
+
+D08 tests same-report PDF reproducibility, file headers, filter authorization, and origin enforcement. Chromium downloads the filtered report and uses the locked pypdf dependency to check original Unicode passages, filtered source evidence, applied settings, and searched coverage. The browser changes a draft setting before downloading to verify that the file uses the applied view. [Analysis jobs and reports](ARCHITECTURE.md#local-analysis-jobs-and-reports)
+
+```sh
+npm run benchmark:similarity -- --output test-results/similarity.json
+```
+
+The benchmark uses original text fixtures with frozen gold ranges and a separate generated CPU workload. It defaults to 30 warm jobs. Pass `--runs 0` for the deterministic quality and offset gate alone. [Benchmark results](EVALUATION.md#c07-local-benchmark)
+
+## Discovery provider checks
+
+E06–E09 add public destination, response cap, timeout and redirect checks, plus a connected PostgreSQL fixture driven through authenticated job and report routes and the actual Python extraction and matching workers. Run `npm run test:infrastructure` with Docker and the pinned `uv` Python environment available. The connected fixture covers licensing, freshness and reuse, DOI/URL/text deduplication, provider cooldown, cancellation and cross-account access.
+
+Run `npm run benchmark:connected -- --live` to opt into Europe PMC search and PMC XML requests using the [frozen public manifest](../tests/fixtures/similarity/connected-live.json). The command writes its stage outcomes, timings and digests to `test-results/connected-live.json` and returns a failure status when the live gates are unmet. CI uses deterministic fixtures. [Evaluation procedure](EVALUATION.md#e09-connected-benchmark)
+
+`npm run test --workspace @textora/api` exercises the discovery contract and Crossref adapter with deterministic responses. Coverage includes disabled settings, provider-scoped consent and revocation, deadlines, concurrent budget accounting, normalized DOI and evidence, missing metadata, 404, rate limiting and cooldown, transport failures, and oversized responses. The fixtures exercise the real request construction with an injected transport. Live provider coverage is measured in the opt-in E09 gate.
+
+The same API suite exercises OpenAlex's consent and flags, keyword request, credential placement, normalized candidates, pricing and free balance checks, rate limiting, and charge reconciliation. `npm run test:infrastructure` verifies that independent PostgreSQL clients share the quota and pacing window, including interruption, reset, and stale settlement.
+
+E04 adds Europe PMC metadata and retrieval fixtures to the API suite. They cover consent, bounded queries, unavailable articles, malformed records, an unexpected article identifier, incompatible licenses, cancellation, and the disabled live registry. The Python suite parses the synthetic JATS fixture through the authenticated extraction endpoint and checks article rights, body text, and UTF-16 offsets. [JATS fixture](../tests/fixtures/documents/europe-pmc-article.xml)
+
+E05 adds SearXNG fixtures for origin validation, consent, request and candidate budgets, JSON restrictions, malformed and oversized replies, provider cooldown, cancellation, and upstream coverage. A loopback HTTP fixture also verifies form encoding through the normal discovery runtime.
+
 ## Frontend checks
 
 Run `npm run test --workspace @textora/web` for the Vitest and React Testing Library suite. It covers the shell, theme, and API recovery using deterministic responses at the fetch boundary. Authentication checks cover form validation, submit feedback, incorrect credentials, throttling, session updates, and sign-out recovery.
 
 Run `npm run test:e2e` with Chromium, uv, locked Python dependencies, and Linux Docker Engine available. The runner provisions PostgreSQL and private storage, deploys migrations, and starts its own API, Vite preview, and Python analyzer on loopback ports 4301, 4317, and 4320. The document workflow exercises all formats, validation, preview, search, rename, download, deletion, mobile layout, and access from another account. Use `npx --no-install playwright test shell.spec.ts` to run the three shell checks without Docker or Python. [Playwright configuration](../playwright.config.ts)
+
+D09 runs the complete local workflow in Chromium at 1440 px with a TXT upload in dark mode and at 320 px with pasted text in light mode. Each workflow selects an owned reference, waits for the real worker, reviews original passages and an aligned word substitution, and downloads an exact-only PDF. The tests use keyboard activation and focus assertions, check the comparison layout, and scan the upload, analysis, and report views with axe's WCAG 2.1 A and AA rule tags. They also check unauthenticated and cross-account access, report and export removal after deletion, and that the workflow only requests the test origin. These checks cover the tested views and interactions. [Playwright accessibility testing](https://playwright.dev/docs/accessibility-testing)
+
+The runner seeds short-lived D09 sessions in the disposable test database so the two workflows fit within the shared credential rate limit. The API validates those sessions normally, and the authentication suite exercises registration and sign-in through the browser.
+
+```sh
+npm run test:e2e -- --grep D09
+```
 
 ## Continuous integration
 
@@ -46,6 +96,99 @@ npm run check:ci
 ```
 
 On a fresh Ubuntu runner, add `--with-deps` to the browser install command. The gate runs the fast checks, builds the implemented workspaces, runs Ruff and pytest, verifies disposable PostgreSQL and Redis services, and exercises the browser. GitHub Actions runs it for pull requests and pushes to `main` or `master`. The workflow uploads JUnit reports and browser failure screenshots and traces when available. [Workflow](../.github/workflows/ci.yml)
+
+## Embedding feasibility checks
+
+The default quality gate verifies artifact pinning and rejects modified or truncated bytes with a small local fixture. To reproduce F01, download the exact revision of each artifact in the [model manifest](../services/analysis/textora_analysis/embedding_models.json) to an ignored directory. Use the named local filenames. The three profiles share one MiniLM tokenizer, and their files total about 248 MB. The benchmark verifies size and SHA-256 before loading any tokenizer or weights. [MiniLM model files](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41) · [BGE model files](https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a)
+
+Download setup on PowerShell from the repository root.
+
+```powershell
+$artifacts = 'test-results/f01-models'
+$manifest = Get-Content services/analysis/textora_analysis/embedding_models.json -Raw | ConvertFrom-Json
+New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
+$downloaded = @{}
+foreach ($model in $manifest.models) {
+    foreach ($file in @($model.weights, $model.tokenizer)) {
+        if ($downloaded.ContainsKey($file.filename)) { continue }
+        $url = "https://huggingface.co/$($model.repository)/resolve/$($model.revision)/$($file.path)"
+        $destination = Join-Path $artifacts $file.filename
+        curl.exe --fail --silent --show-error --location --max-time 120 --max-filesize $file.bytes --output $destination $url
+        if ($LASTEXITCODE -ne 0) { throw "Could not download $($file.filename)" }
+        $downloaded[$file.filename] = $true
+    }
+}
+```
+
+Load the optional locked packages and run the benchmark with local artifacts.
+
+```sh
+uv sync --locked --project services/analysis --group embeddings
+uv run --offline --locked --group embeddings --project services/analysis python services/analysis/benchmark_embeddings.py --artifacts test-results/f01-models
+```
+
+The command writes `test-results/embeddings.json`. To run the model-backed tests, set `TEXTORA_EMBEDDING_TEST_ARTIFACTS` to the absolute artifact directory. Run `uv run --offline --locked --group embeddings --project services/analysis pytest services/analysis/tests/test_embeddings.py`. The tests verify CPU-only normalized vectors, reproducibility after a fresh model load, and input and token limits. [Evaluation protocol](EVALUATION.md#f01-cpu-embedding-feasibility)
+
+## Semantic indexing and held-out evaluation
+
+The standard gate exercises private indexing and exact pgvector cosine ranking with deterministic vectors in disposable PostgreSQL. It verifies scope across two accounts, source selection, versioned replacement, deletion, top-k and threshold bounds, report authorization, and score invariance. The browser component test drives an enabled fixture. The deployment stays locked to the measured F05 policy. Run the optional real-model Python tests with the model directory configured as in F01.
+
+To reproduce F05, download the [pinned PAWS-Wiki test parquet](https://huggingface.co/datasets/google-research-datasets/paws/blob/161ece9501cf0a11f3e48bd356eaa82de46d6a09/labeled_final/test-00000-of-00001.parquet) to `test-results/paws-wiki-test.parquet`. The script checks its SHA-256 against the pinned file before loading it. Use the pretrained weights prepared for F01 and the separately pinned parquet reader.
+
+```sh
+uv run --locked --group embeddings --project services/analysis --with pyarrow==22.0.0 python services/analysis/benchmark_semantic.py --dataset test-results/paws-wiki-test.parquet --artifacts test-results/f01-models --output test-results/semantic-results.json
+```
+
+Add `--offline` after preparing the optional dependencies and data. The evaluator writes the metrics and gate result even when quality misses the thresholds. [Evaluation results](EVALUATION.md#f05-held-out-semantic-evaluation)
+
+## Citation extraction and linking
+
+G01 fixtures cover compact IEEE numbers and ranges, APA narrative and grouped parenthetical citations, wrapped markers and bibliography entries, blank paragraph boundaries, malformed entries, missing sections, an appendix boundary, CRLF, combining accents, and UTF-16 offsets after an emoji. They check that a group over the target limit retains its first 32 targets and reports partial extraction. DOCX and PDF fixtures use their normal extractors. The API checks both stored extraction profiles. The PostgreSQL report fixture verifies a wrapped citation’s original range, authenticated version scope, independent pagination, and the unavailable state for snapshots without structured citations. Run the focused Python checks with `uv run --locked --project services/analysis pytest services/analysis/tests/test_citations.py services/analysis/tests/test_extraction.py`. [Citation extraction architecture](ARCHITECTURE.md#structured-citation-extraction)
+
+G02 tests mapping for IEEE and APA, duplicate keys, ambiguity, suffixes, Unicode names, unused references, incomplete extraction, and bounded details for large intervals. The authenticated PostgreSQL fixture checks cross-account denial and slices a linked reference from the saved original text. Run `npm run test --workspace @textora/api` for the linking unit tests and `npm run test:infrastructure` for the report fixture. [Citation linking architecture](ARCHITECTURE.md#citation-linking)
+
+G03 exercises the Crossref adapter with deterministic work metadata, 404, 429, and 503 responses. The tests check verified, mismatch, unresolved, and unavailable states, as well as author order, sparse records, ambiguous DOI text, and resolver handling. The PostgreSQL report fixture checks preview without egress, explicit DOI consent, same-origin authorization, owner isolation, repeat reads, and deletion of retained evidence. [Reference verification](ARCHITECTURE.md#reference-verification)
+
+G04 and G07 verify report interactions in React and Chromium, including original UTF-16 passage focus, later text parts, empty and unavailable states, retry, grouped feedback, exact DOI consent, and provider evidence. Chromium uses a real upload and worker-generated report at 320 px, checks keyboard navigation and tagged axe rules, and verifies cross-account denial. G05 and G06 fixtures check known Flesch scores, repetition and structure, supported grammar and spelling rules, empty and unsupported language input, Unicode offsets, and limit reporting. The PostgreSQL suite exercises the persisted writing snapshot and verifies legacy versions return unavailable. [Writing analysis](ARCHITECTURE.md#writing-analysis)
+
+## AI assessment feasibility checks
+
+For H01, prepare the existing optional `embeddings` dependency group. Download only the tokenizer and ONNX files listed in the manifest into `test-results/h01-models`. Use each repository and revision’s `/resolve/{revision}/{path}` URL and save under the listed `filename`. The benchmark checks byte size and SHA-256 before loading. Each candidate runs in a fresh bounded CPU process with a network-denying audit hook. The two token-budget workloads use the original probe in the manifest. [Artifact pins](../tests/fixtures/ai-assessment/h01-models.json)
+
+```sh
+uv sync --locked --project services/analysis --group embeddings
+uv run --offline --locked --group embeddings --project services/analysis python services/analysis/benchmark_ai_assessment.py --artifacts test-results/h01-models --runs 30
+```
+
+The benchmark writes `test-results/h01-classifiers.json`. Set `TEXTORA_H01_TEST_ARTIFACTS` to the absolute artifact directory to run both real candidate loading tests with `uv run --offline --locked --group embeddings --project services/analysis pytest services/analysis/tests/test_ai_assessment_benchmark.py`. The default tests exercise digest rejection, token-boundary probes, and the recorded run without model assets. [H01 measurements](EVALUATION.md#h01-cpu-model-feasibility)
+
+The same artifact directory opts in to the H02/H03 authenticated worker smoke test in `services/analysis/tests/test_assessment.py`. The default suites cover invalid input, original UTF-16 offsets, excluded structure, language and short-text abstention, truncation, and guarded report access. Browser tests exercise all four presentation states and confirm the shipped report shows unavailable. Run the local H04 status command to reproduce the blocked receipt. [H04 status](EVALUATION.md#h04-evaluation-status)
+
+```sh
+uv run --offline --locked --project services/analysis python services/analysis/evaluate_ai_assessment.py status
+```
+
+For a reviewed cohort, run `calibration --artifacts DIR --corpus FILE --corpus-sha256 SHA --output PLAN` and freeze its output with the independent evaluator. Run `holdout` with the equivalent holdout corpus options, `--plan PLAN`, and `--plan-sha256 SHA`. The evaluator checks the pinned files and calibration plan before processing holdout cases. Choose `--candidate fakespot-base-int8` for the separate baseline. A passing evaluation is an evidence artifact for release review. [Locked protocol](EVALUATION.md#locked-h04-evaluation-protocol)
+
+The JSON cohort contains `protocol: h04-v1`, `split`, `seed: 20261220`, `review`, and `cases`. `review` names an opaque `receipt` and records completed `rights`, `grouping`, `nearDuplicates`, and `upstreamOverlap` reviews. Each case contains opaque `id` and connected `group`, `label`, `domain`, `background`, `text`, `textSha256` over UTF-8, `excludedRanges`, and `provenance` with an opaque `rightsReceipt`, `originReceipt`, and reviewed `basis`. Human cases require `writer` and `consented-draft-history`. Generated cases require `promptFamily`, `generatorFamily`, and `local-generation-log`. Include `sourceArticle` and the other group identifiers wherever they apply. Mixed cases require `adjudicated-edit-history`, `secondReview: true`, and adjudicated `origins` and independent `reviewerOrigins` with half-open UTF-16 ranges and labels. Include `short-text` and `unsupported-language` controls. Keep the actual consent and review records in the evaluation custodian’s private storage. [Corpus policy](DATA_SOURCES.md#ai-assessment-evaluation-corpora)
+
+## Dashboard analytics
+
+Run `npm run test:infrastructure` to verify counts and ordering against PostgreSQL, including records with foreign or removed inputs, unpublished documents, bounded history, and empty workspaces. Run `npm run test --workspace @textora/web` for rendering, score and coverage labels, and owner mismatch recovery.
+
+The Chromium workflows check that a protected dashboard link returns after sign-in and renders an empty workspace. At 320 px they verify saved report coverage, links and activity, workspace isolation, overflow, and tagged axe rules. Run `npm run test:e2e` to exercise the API and worker behind these workflows.
+
+## Workspace organization, batches, and analysis history
+
+Run `npm run test:infrastructure` for the PostgreSQL checks covering folder and tag ownership, sorting and cursor boundaries, multipart limits and partial success, batch replay and the shared account quota, and saved configuration scope. Run `npm run test:e2e` for the Chromium workflow that assigns labels to a batched upload, follows the batch through worker completion, runs another analysis with edited settings, and opens the earlier report at 320 px.
+
+## Document versioning
+
+Run `npm run test --workspace @textora/api` for the bounded line diff checks, including exact Unicode reconstruction and a change beyond the preview. The infrastructure suite verifies scoped version reads and uploads, old originals, paging, concurrent numbering, cleanup after failed publication, and saved result authorization. The Chromium workflow checks a real version upload, compares two saved reports at 320 px, and starts analysis from an older version's history. [Versioning architecture](ARCHITECTURE.md#document-versioning-and-comparison)
+
+## Report exports, private links, and account controls
+
+The API unit suite verifies export ranges, quotation of spreadsheet cells, HTML escaping, source rights, and evidence exclusions. Run `npm run test:infrastructure` for filter parity, attachment authorization, grant expiry and revocation, owner-specific notifications, recovery replay, session revocation, workspace export, and interrupted deletion with real PostgreSQL and local blobs. Run `npm run test:e2e` for mobile report export and sharing, the anonymous recipient view, and the account settings, recovery, download, and deletion workflow. [Report architecture](ARCHITECTURE.md#report-exports-and-private-links) · [Account architecture](ARCHITECTURE.md#account-settings-and-data-control)
 
 ## Coverage by layer
 
@@ -59,6 +202,10 @@ On a fresh Ubuntu runner, add `--with-deps` to the browser install command. The 
 | Evaluation | Versioned benchmark scripts and licensed fixtures | Matching and discovery measured separately, end-to-end evidence, semantic relevance, accuracy and false positives for AI assessment, runtime, and memory. [Evaluation](EVALUATION.md) |
 
 Use original or appropriately licensed test inputs. Verify ownership and deletion with multiple test accounts. Check accessible navigation, focus, viewer controls, and mobile layout before release. Require at least 80% line coverage for core similarity and security-critical modules and aim for 75% or more across implemented application logic. Consider assertions, edge cases, and genuine integration behavior when reviewing coverage.
+
+## Administration health
+
+Run `npm run test:infrastructure` for role grant and revocation, private response boundaries, provider observations, stale heartbeat handling, and authorization rechecks after slow probes. The PostgreSQL fixture also checks anonymous and regular user denials and rejects role fields during registration. Run `npm run test:e2e` to exercise the administration page at 320 px with a live worker and seeded operator privileges. [Administration architecture](ARCHITECTURE.md#administration-health)
 
 ## Root commands introduced progressively
 
