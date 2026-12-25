@@ -35,6 +35,8 @@ function uploadError(error: unknown) {
   return 'The upload could not be confirmed. Check your library before trying again.'
 }
 
+const pasteError = 'Enter a title and some text.'
+
 export function UploadPage({
   api,
   ownerId,
@@ -53,6 +55,8 @@ export function UploadPage({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const input = useRef<HTMLInputElement>(null)
+  const titleInput = useRef<HTMLInputElement>(null)
+  const textInput = useRef<HTMLTextAreaElement>(null)
   const request = useRef<AbortController | null>(null)
 
   useEffect(() => () => request.current?.abort(), [])
@@ -83,7 +87,8 @@ export function UploadPage({
       payload = { file }
     } else {
       if (!title.trim() || !text.trim()) {
-        setError('Enter a title and some text.')
+        setError(pasteError)
+        ;(title.trim() ? textInput : titleInput).current?.focus()
         return
       }
       if (new TextEncoder().encode(text).byteLength > maxBytes) {
@@ -176,9 +181,8 @@ export function UploadPage({
                     className="sr-only"
                     type="file"
                     accept=".pdf,.docx,.txt"
-                    aria-describedby={
-                      file ? 'file-hint selected-file' : 'file-hint'
-                    }
+                    aria-invalid={Boolean(error) && !file}
+                    aria-describedby={`file-hint${file ? ' selected-file' : ''}${error ? ' upload-error' : ''}`}
                     onChange={(event) => {
                       choose(event.currentTarget.files)
                       event.currentTarget.value = ''
@@ -206,6 +210,9 @@ export function UploadPage({
                 <label htmlFor="paste-title">Title</label>
                 <input
                   id="paste-title"
+                  ref={titleInput}
+                  aria-invalid={error === pasteError && !title.trim()}
+                  aria-describedby={error ? 'upload-error' : undefined}
                   required
                   maxLength={255}
                   value={title}
@@ -214,6 +221,9 @@ export function UploadPage({
                 <label htmlFor="paste-text">Document text</label>
                 <textarea
                   id="paste-text"
+                  ref={textInput}
+                  aria-invalid={error === pasteError && !text.trim()}
+                  aria-describedby={error ? 'upload-error' : undefined}
                   required
                   rows={8}
                   value={text}
@@ -223,7 +233,7 @@ export function UploadPage({
             )}
           </fieldset>
           {error && (
-            <p role="alert" className="auth-error">
+            <p id="upload-error" role="alert" className="auth-error">
               {error}
             </p>
           )}

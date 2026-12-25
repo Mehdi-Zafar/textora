@@ -78,7 +78,7 @@ Run `npm run test --workspace @textora/web` for the Vitest and React Testing Lib
 
 Run `npm run test:e2e` with Chromium, uv, locked Python dependencies, and Linux Docker Engine available. The runner provisions PostgreSQL and private storage, deploys migrations, and starts its own API, Vite preview, and Python analyzer on loopback ports 4301, 4317, and 4320. The document workflow exercises all formats, validation, preview, search, rename, download, deletion, mobile layout, and access from another account. Use `npx --no-install playwright test shell.spec.ts` to run the three shell checks without Docker or Python. [Playwright configuration](../playwright.config.ts)
 
-D09 runs the complete local workflow in Chromium at 1440 px with a TXT upload in dark mode and at 320 px with pasted text in light mode. Each workflow selects an owned reference, waits for the real worker, reviews original passages and an aligned word substitution, and downloads an exact-only PDF. The tests use keyboard activation and focus assertions, check the comparison layout, and scan the upload, analysis, and report views with axe's WCAG 2.1 A and AA rule tags. They also check unauthenticated and cross-account access, report and export removal after deletion, and that the workflow only requests the test origin. These checks cover the tested views and interactions. [Playwright accessibility testing](https://playwright.dev/docs/accessibility-testing)
+D09 runs the complete local workflow in Chromium at 1440 px with a TXT upload in dark mode and at 320 px with pasted text in light mode. Each workflow selects an owned reference, waits for the real worker, reviews original passages and an aligned word substitution, and downloads an exact-only PDF. The tests use keyboard activation and focus assertions, check the comparison layout, and scan the upload, analysis, and report views with axe's WCAG 2.2 A and AA rule tags. They also check unauthenticated and cross-account access, report and export removal after deletion, and that the workflow only requests the test origin. These checks cover the tested views and interactions. [Playwright accessibility testing](https://playwright.dev/docs/accessibility-testing)
 
 The runner seeds short-lived D09 sessions in the disposable test database so the two workflows fit within the shared credential rate limit. The API validates those sessions normally, and the authentication suite exercises registration and sign-in through the browser.
 
@@ -223,6 +223,18 @@ The suite reads the operations from [the API contract](../apps/api/openapi.json)
 - `npm run test:e2e` checks that the built page works under its content policy and that the browser refuses an injected script.
 
 Run `npm run audit:dependencies` before a release. It needs network access to the npm and Python advisory services, so it is separate from the deterministic gate. [Review findings](SECURITY.md#j03-security-review)
+
+## Accessibility audit
+
+`tests/e2e/accessibility.spec.ts` opens 20 page states with real documents, a completed analysis, and visible form errors. Each state is checked at 1440 and 320 pixels with axe in both themes, field border contrast, page overflow, wider text spacing, and focus visibility at every tab stop in both directions. A separate walkthrough uses only the keyboard for its main actions and checks where focus lands after each one. The three tests use their own seeded accounts and run side by side.
+
+The other browser workflows share the same axe rules through `tests/e2e/workflow.ts`. The frontend suite covers focus return for busy buttons and page controls.
+
+```sh
+npm run test:e2e -- accessibility.spec.ts
+```
+
+[Targets and findings](ACCESSIBILITY.md)
 
 ## Root commands introduced progressively
 

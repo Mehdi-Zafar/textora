@@ -57,6 +57,7 @@ Start the local worker, add a submission and a reference to **Documents**, and c
 | Technical choices and license constraints | [Decisions](docs/DECISIONS.md) |
 | Provider terms, evidence, and budgets | [Data sources](docs/DATA_SOURCES.md) |
 | Privacy and implementation controls | [Security](docs/SECURITY.md) |
+| Accessibility targets and review | [Accessibility](docs/ACCESSIBILITY.md) |
 | Automated checks and quality gates | [Testing](docs/TESTING.md) |
 | Benchmark design and acceptance targets | [Evaluation](docs/EVALUATION.md) |
 | Toolchain and single-machine deployment | [Deployment](docs/DEPLOYMENT.md) |

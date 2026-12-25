@@ -16,7 +16,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { Badge, Button, Card, buttonClasses } from '@textora/ui'
+import { Badge, Button, Card, PageControls, buttonClasses } from '@textora/ui'
 import {
   ApiError,
   type ApiClient,
@@ -94,6 +94,7 @@ function DocumentPreview({ preview }: { preview: Preview }) {
       )}
       {display ? (
         <pre
+          role="group"
           tabIndex={0}
           className="preview-text"
           aria-label="Extracted document text"
@@ -104,7 +105,10 @@ function DocumentPreview({ preview }: { preview: Preview }) {
         <p>This page has no readable text.</p>
       )}
       {chunks > 1 && (
-        <nav className="library-pagination" aria-label="Text preview parts">
+        <PageControls
+          className="library-pagination"
+          aria-label="Text preview parts"
+        >
           <Button
             variant="outline"
             disabled={chunk === 0}
@@ -112,7 +116,7 @@ function DocumentPreview({ preview }: { preview: Preview }) {
           >
             Previous text
           </Button>
-          <span>
+          <span role="status">
             Part {chunk + 1} of {chunks}
           </span>
           <Button
@@ -122,7 +126,7 @@ function DocumentPreview({ preview }: { preview: Preview }) {
           >
             Next text
           </Button>
-        </nav>
+        </PageControls>
       )}
     </>
   )
@@ -156,6 +160,7 @@ function Details({
   const cancel = useRef<HTMLButtonElement>(null)
   const renameInput = useRef<HTMLInputElement>(null)
   const renameButton = useRef<HTMLButtonElement>(null)
+  const renaming = useRef(false)
   const preview = useQuery({
     queryKey: ['documents', ownerId, 'preview', id, version.id],
     queryFn: ({ signal }) => api.preview(id, version.id, signal),
@@ -164,13 +169,15 @@ function Details({
 
   useEffect(() => {
     if (editing) renameInput.current?.focus()
-    else if (saved) renameButton.current?.focus()
-  }, [editing, saved])
+    else if (renaming.current) renameButton.current?.focus()
+    renaming.current = editing
+  }, [editing])
 
   async function rename(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!newTitle.trim()) {
       setError('Enter a title.')
+      renameInput.current?.focus()
       return
     }
     setBusy(true)
@@ -337,10 +344,12 @@ function Details({
               onChange={(event) => setNewTitle(event.target.value)}
               maxLength={255}
               required
+              aria-invalid={Boolean(error) && !newTitle.trim()}
+              aria-describedby={error ? 'rename-error' : undefined}
               ref={renameInput}
             />
             {error && (
-              <p role="alert" className="auth-error">
+              <p id="rename-error" role="alert" className="auth-error">
                 {error}
               </p>
             )}

@@ -17,6 +17,8 @@ export function BatchAnalysis({ api, ownerId }: Props) {
   const [references, setReferences] = useState<Choice[]>([])
   const [collection, setCollection] = useState<'document' | 'source'>('source')
   const request = useRef<{ input: string; id: string } | undefined>(undefined)
+  const documentsHeading = useRef<HTMLHeadingElement>(null)
+  const referencesHeading = useRef<HTMLHeadingElement>(null)
   const creation = useMutation({
     mutationFn: api.startAnalysisBatch,
     onSuccess: ({ batchId }) => {
@@ -72,7 +74,9 @@ export function BatchAnalysis({ api, ownerId }: Props) {
       </div>
       <form className="analysis-stack" onSubmit={submit}>
         <Card className="document-card">
-          <h2>Documents to analyze</h2>
+          <h2 ref={documentsHeading} tabIndex={-1}>
+            Documents to analyze
+          </h2>
           <p aria-live="polite">
             {documents.length} of {maxDocuments} selected
           </p>
@@ -104,9 +108,10 @@ export function BatchAnalysis({ api, ownerId }: Props) {
                     variant="outline"
                     disabled={pending}
                     aria-label={`Remove submission ${title}`}
-                    onClick={() =>
+                    onClick={() => {
                       setDocuments(documents.filter((item) => item.id !== id))
-                    }
+                      documentsHeading.current?.focus()
+                    }}
                   >
                     Remove
                   </Button>
@@ -116,7 +121,9 @@ export function BatchAnalysis({ api, ownerId }: Props) {
           )}
         </Card>
         <Card className="document-card">
-          <h2>Shared references</h2>
+          <h2 ref={referencesHeading} tabIndex={-1}>
+            Shared references
+          </h2>
           <fieldset className="upload-options" disabled={pending}>
             <legend>Reference collection</legend>
             <label>
@@ -175,7 +182,10 @@ export function BatchAnalysis({ api, ownerId }: Props) {
                     variant="outline"
                     disabled={pending}
                     aria-label={`Remove reference ${reference.title}`}
-                    onClick={() => toggle(reference)}
+                    onClick={() => {
+                      toggle(reference)
+                      referencesHeading.current?.focus()
+                    }}
                   >
                     Remove
                   </Button>

@@ -14,6 +14,7 @@ export function ReportFilters({
   busy,
   failed,
   applied,
+  similarity,
   onApply,
   onReset,
 }: {
@@ -22,6 +23,7 @@ export function ReportFilters({
   busy: boolean
   failed: boolean
   applied: boolean
+  similarity: string
   onApply: (filters: AnalysisFilters) => void
   onReset: () => void
 }) {
@@ -168,7 +170,9 @@ export function ReportFilters({
           </Button>
         </div>
         <p role="status" className="analysis-caption">
-          {applied ? 'Viewing applied filters.' : 'Viewing saved settings.'}
+          {busy
+            ? 'Applying filters…'
+            : `${applied ? 'Viewing applied filters.' : 'Viewing saved settings.'} Verified similarity ${similarity}.`}
         </p>
         {failed && (
           <p role="alert">

@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type Ref } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Button, Card } from '@textora/ui'
+import { Button, Card, PageControls } from '@textora/ui'
 import type { ApiClient } from './api'
 import { AiAssessmentReview } from './AiAssessmentReview'
 import { CitationReview } from './CitationReview'
@@ -254,6 +254,7 @@ function DocumentReader({
       )}
       <pre
         ref={viewport}
+        role="group"
         className="preview-text"
         tabIndex={0}
         aria-label="Extracted submission text"
@@ -271,7 +272,10 @@ function DocumentReader({
         )}
       </pre>
       {parts > 1 && (
-        <nav className="analysis-actions" aria-label="Submission text parts">
+        <PageControls
+          className="analysis-actions"
+          aria-label="Submission text parts"
+        >
           <Button
             variant="outline"
             disabled={part === 0}
@@ -295,7 +299,7 @@ function DocumentReader({
           <p role="status">
             Part {part + 1} of {parts}
           </p>
-        </nav>
+        </PageControls>
       )}
     </>
   )

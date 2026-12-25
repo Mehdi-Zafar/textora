@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@textora/ui'
 import {
@@ -52,6 +52,8 @@ export function LibraryOrganization({
   const [editing, setEditing] = useState<LibraryLabel>()
   const [confirming, setConfirming] = useState<LibraryLabel>()
   const [notice, setNotice] = useState('')
+  const nameInput = useRef<HTMLInputElement>(null)
+  const keepButton = useRef<HTMLButtonElement>(null)
   const write = useMutation({
     mutationFn: async (remove: boolean) => {
       if (remove && confirming) await api.deleteLibraryLabel(confirming.id)
@@ -77,6 +79,15 @@ export function LibraryOrganization({
     },
   })
   const labels = directory.data ?? []
+
+  // These actions replace or disable the button that had focus.
+  useEffect(() => {
+    if (confirming) keepButton.current?.focus()
+  }, [confirming])
+  useEffect(() => {
+    if (editing || write.isSuccess) nameInput.current?.focus()
+  }, [editing, write.isSuccess])
+
   function submit(event: FormEvent) {
     event.preventDefault()
     setNotice('')
@@ -162,6 +173,7 @@ export function LibraryOrganization({
             <label>
               {editing ? `Rename ${editing.kind}` : 'Label name'}
               <input
+                ref={nameInput}
                 maxLength={80}
                 required
                 value={name}
@@ -183,6 +195,7 @@ export function LibraryOrganization({
                   setEditing(undefined)
                   setName('')
                   write.reset()
+                  nameInput.current?.focus()
                 }}
               >
                 Cancel rename
@@ -238,6 +251,7 @@ export function LibraryOrganization({
                   Remove label
                 </Button>
                 <Button
+                  ref={keepButton}
                   variant="outline"
                   disabled={write.isPending}
                   onClick={() => {

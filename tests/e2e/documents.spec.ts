@@ -2,16 +2,9 @@ import { Buffer } from 'node:buffer'
 import { execFileSync } from 'node:child_process'
 import { createReadStream } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
-import AxeBuilder from '@axe-core/playwright'
-import {
-  expect,
-  test,
-  type BrowserContext,
-  type Download,
-  type Page,
-} from '@playwright/test'
+import { expect, test, type Download, type Page } from '@playwright/test'
+import { checkAccessibility, useWorkflowSession } from './workflow.js'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -685,47 +678,10 @@ async function fillPastedDocument(page: Page, title: string, text: string) {
   await page.getByLabel('Document text').fill(text)
 }
 
-async function checkAccessibility(page: Page, stage: string) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze()
-  expect(
-    violations.map(({ id, nodes }) => ({
-      id,
-      nodes: nodes.map(({ target, failureSummary }) => ({
-        target,
-        failureSummary,
-      })),
-    })),
-    stage,
-  ).toEqual([])
-}
-
 const coreScenarios = [
   { name: 'desktop', width: 1440, theme: 'dark', file: true },
   { name: 'mobile', width: 320, theme: 'light', file: false },
 ] as const
-
-async function useWorkflowSession(
-  context: BrowserContext,
-  origin: string,
-  account: 'desktop' | 'mobile' | 'visitor' | 'mixed-owner' | 'mixed-visitor',
-) {
-  const sessions = JSON.parse(
-    process.env.TEXTORA_E2E_WORKFLOW_SESSIONS ?? '{}',
-  ) as Partial<Record<typeof account, string>>
-  const value = sessions[account]
-  if (!value) throw new Error('The workflow requires a seeded test session.')
-  await context.addCookies([
-    {
-      name: 'textora_session',
-      value,
-      url: origin,
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ])
-}
 
 test('organizes batch uploads, monitors their jobs and opens a separate analysis from history', async ({
   page,

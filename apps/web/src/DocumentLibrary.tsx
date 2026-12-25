@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, FileText, Plus, Search } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
-import { Button, Card, buttonClasses } from '@textora/ui'
+import { Button, Card, PageControls, buttonClasses } from '@textora/ui'
 import type { ApiClient, LibraryFilters } from './api'
 import { ContentPage } from './AppShell'
 import { LibraryOrganization } from './LibraryOrganization'
@@ -139,7 +139,10 @@ export function DocumentLibrary({
         </Card>
       )}
       {(cursor || library.data?.nextCursor) && (
-        <nav className="library-pagination" aria-label="Document pages">
+        <PageControls
+          className="library-pagination"
+          aria-label="Document pages"
+        >
           <Button
             variant="outline"
             disabled={!cursor}
@@ -147,7 +150,7 @@ export function DocumentLibrary({
           >
             Previous
           </Button>
-          <span>Page {cursors.length + 1}</span>
+          <span role="status">Page {cursors.length + 1}</span>
           <Button
             variant="outline"
             disabled={!library.data?.nextCursor}
@@ -158,7 +161,7 @@ export function DocumentLibrary({
           >
             Next
           </Button>
-        </nav>
+        </PageControls>
       )}
     </ContentPage>
   )

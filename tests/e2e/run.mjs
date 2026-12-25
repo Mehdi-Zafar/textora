@@ -30,6 +30,9 @@ async function seedWorkflowSessions(databaseUrl) {
       'mixed-owner',
       'mixed-visitor',
       'administrator',
+      'accessibility-1440',
+      'accessibility-320',
+      'accessibility-keyboard',
     ]) {
       const token = randomBytes(32).toString('base64url')
       const user = await database.user.create({

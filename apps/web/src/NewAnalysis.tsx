@@ -96,7 +96,7 @@ export function DocumentPicker({
         </div>
       )}
       {documents.isSuccess && !rows.length && (
-        <p>
+        <p role="status">
           {query
             ? 'No documents match this search.'
             : 'Add a document to your library to get started.'}
@@ -244,6 +244,8 @@ export function PrivateSourcePicker({
   )
 }
 
+const minimumError = 'Enter a minimum match length from 5 to 50,000 words.'
+
 function submissionError(error: unknown, connected: boolean) {
   if (error instanceof ApiError) {
     if (error.status === 422 && connected)
@@ -335,6 +337,7 @@ export function NewAnalysis({
     configuration?.settings.excludeBibliography ?? false,
   )
   const errorRef = useRef<HTMLParagraphElement>(null)
+  const referencesHeading = useRef<HTMLHeadingElement>(null)
   const minimumRef = useRef<HTMLInputElement>(null)
   const client = useQueryClient()
   const navigate = useNavigate()
@@ -385,7 +388,7 @@ export function NewAnalysis({
       minimumMatchWords < 5 ||
       minimumMatchWords > 50_000
     ) {
-      setError('Enter a minimum match length from 5 to 50,000 words.')
+      setError(minimumError)
       minimumRef.current?.focus()
       return
     } else {
@@ -527,7 +530,8 @@ export function NewAnalysis({
                   setReferences((current) =>
                     current.filter((ref) => ref.id !== item.version.id),
                   )
-                  setChanging(false)
+                  // Arrow keys select a radio, so the list stays until it is hidden.
+                  setChanging(true)
                   setError('')
                 }}
               />
@@ -535,7 +539,9 @@ export function NewAnalysis({
         </Card>
         <Card className="document-card">
           <div className="analysis-heading">
-            <h2 id="analysis-reference-heading">References</h2>
+            <h2 ref={referencesHeading} tabIndex={-1}>
+              References
+            </h2>
             <p aria-live="polite">
               {visibleReferences.length} of {maxReferences} selected
             </p>
@@ -607,7 +613,7 @@ export function NewAnalysis({
                               : excludedSources.filter((id) => id !== item.id),
                           )
                         }}
-                        aria-label={`Exclude ${item.title} from similarity score`}
+                        aria-label={`Exclude from score: ${item.title}`}
                       />{' '}
                       Exclude from score
                     </label>
@@ -617,7 +623,10 @@ export function NewAnalysis({
                     className="analysis-remove"
                     disabled={busy}
                     aria-label={`Remove ${item.title}`}
-                    onClick={() => toggle(item)}
+                    onClick={() => {
+                      toggle(item)
+                      referencesHeading.current?.focus()
+                    }}
                   >
                     <X size={16} aria-hidden="true" />
                   </Button>
@@ -733,7 +742,14 @@ export function NewAnalysis({
                 max={50_000}
                 step={1}
                 value={minimum}
-                onChange={(event) => setMinimum(event.target.value)}
+                aria-invalid={error === minimumError}
+                aria-describedby={
+                  error === minimumError ? 'analysis-error' : undefined
+                }
+                onChange={(event) => {
+                  setMinimum(event.target.value)
+                  if (error === minimumError) setError('')
+                }}
               />
             </div>
           </fieldset>
@@ -744,6 +760,7 @@ export function NewAnalysis({
             {busy ? 'Queuing…' : 'Queue analysis'}
           </Button>
           <p
+            id="analysis-error"
             ref={errorRef}
             tabIndex={-1}
             role="alert"

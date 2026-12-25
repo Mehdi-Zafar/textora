@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { Button, Card } from '@textora/ui'
@@ -5,6 +6,7 @@ import { ApiError, type ApiClient } from './api'
 import { ContentPage } from './AppShell'
 
 export function PasswordReset({ api }: { api: ApiClient }) {
+  const confirmation = useRef<HTMLParagraphElement>(null)
   const reset = useMutation({
     gcTime: 0,
     mutationFn: (data: FormData) =>
@@ -14,13 +16,19 @@ export function PasswordReset({ api }: { api: ApiClient }) {
         String(data.get('password')),
       ),
   })
+  useEffect(() => {
+    if (reset.isSuccess) confirmation.current?.focus()
+  }, [reset.isSuccess])
   return (
     <ContentPage title="Reset password">
       <Card className="account-card p-6 sm:p-7">
         {reset.isSuccess ? (
-          <p role="status">
+          <p role="status" tabIndex={-1} ref={confirmation}>
             Password reset.{' '}
-            <Link to="/sign-in">Sign in with your new password</Link>.
+            <Link to="/sign-in" className="analysis-text-link">
+              Sign in with your new password
+            </Link>
+            .
           </p>
         ) : (
           <form
@@ -66,8 +74,9 @@ export function PasswordReset({ api }: { api: ApiClient }) {
                 required
                 minLength={15}
                 maxLength={256}
+                aria-describedby="reset-password-hint"
               />
-              <p>Use 15 to 128 characters.</p>
+              <p id="reset-password-hint">Use 15 to 128 characters.</p>
             </div>
             <Button type="submit" disabled={reset.isPending}>
               {reset.isPending ? 'Resetting…' : 'Reset password'}
@@ -83,7 +92,9 @@ export function PasswordReset({ api }: { api: ApiClient }) {
                     : 'The password could not be reset. Check the fields and try again.'}
               </p>
             )}
-            <Link to="/sign-in">Return to sign in</Link>
+            <Link to="/sign-in" className="analysis-text-link">
+              Return to sign in
+            </Link>
           </form>
         )}
       </Card>

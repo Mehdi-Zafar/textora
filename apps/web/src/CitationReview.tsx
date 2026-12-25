@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Button, Card } from '@textora/ui'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { Button, Card, PageControls } from '@textora/ui'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { ApiError } from './api'
 import type { ReportReviewProps } from './report-view-api'
 
@@ -135,6 +135,12 @@ function ReferenceEvidence({
   )
 }
 
+function pageRange(name: string, indexes: number[], total: number) {
+  return indexes.length
+    ? `${name} ${indexes[0]! + 1}–${indexes.at(-1)! + 1} of ${total}`
+    : `No ${name.toLowerCase()} on this page`
+}
+
 function CitationFindings(props: ReportReviewProps) {
   const { api, ownerId, jobId, documentId, versionId, text, onLocate } = props
   const [citationOffset, setCitationOffset] = useState(0)
@@ -164,6 +170,8 @@ function CitationFindings(props: ReportReviewProps) {
         throw new ApiError('INVALID_RESPONSE')
       return data
     },
+    // Keep the controls in place while another page loads.
+    placeholderData: keepPreviousData,
     retry: false,
   })
   if (query.isPending) return <p role="status">Loading citation findings…</p>
@@ -185,6 +193,7 @@ function CitationFindings(props: ReportReviewProps) {
     return <p>Citation findings are unavailable for this saved version.</p>
   const citations = data.citationCounts
   const references = data.referenceCounts
+  const loading = query.isPlaceholderData
   return (
     <div className="analysis-stack">
       {data.truncated && (
@@ -268,10 +277,13 @@ function CitationFindings(props: ReportReviewProps) {
               )
             })}
           </ul>
-          <nav className="analysis-actions" aria-label="Citation pages">
+          <PageControls
+            className="analysis-actions"
+            aria-label="Citation pages"
+          >
             <Button
               variant="outline"
-              disabled={citationOffset === 0}
+              disabled={loading || citationOffset === 0}
               onClick={() =>
                 setCitationOffset(Math.max(0, citationOffset - 25))
               }
@@ -280,14 +292,21 @@ function CitationFindings(props: ReportReviewProps) {
             </Button>
             <Button
               variant="outline"
-              disabled={data.nextCitationOffset === null}
+              disabled={loading || data.nextCitationOffset === null}
               onClick={() =>
                 setCitationOffset(data.nextCitationOffset ?? citationOffset)
               }
             >
               Next citations
             </Button>
-          </nav>
+            <p role="status">
+              {pageRange(
+                'Citations',
+                data.citations.map((item) => item.citationIndex),
+                data.citationCount,
+              )}
+            </p>
+          </PageControls>
         </>
       ) : (
         <p>No in-text citations were detected.</p>
@@ -340,10 +359,13 @@ function CitationFindings(props: ReportReviewProps) {
               )
             })}
           </ul>
-          <nav className="analysis-actions" aria-label="Reference pages">
+          <PageControls
+            className="analysis-actions"
+            aria-label="Reference pages"
+          >
             <Button
               variant="outline"
-              disabled={referenceOffset === 0}
+              disabled={loading || referenceOffset === 0}
               onClick={() => {
                 setChecking(null)
                 setReferenceOffset(Math.max(0, referenceOffset - 25))
@@ -353,7 +375,7 @@ function CitationFindings(props: ReportReviewProps) {
             </Button>
             <Button
               variant="outline"
-              disabled={data.nextReferenceOffset === null}
+              disabled={loading || data.nextReferenceOffset === null}
               onClick={() => {
                 setChecking(null)
                 setReferenceOffset(data.nextReferenceOffset ?? referenceOffset)
@@ -361,7 +383,14 @@ function CitationFindings(props: ReportReviewProps) {
             >
               Next references
             </Button>
-          </nav>
+            <p role="status">
+              {pageRange(
+                'References',
+                data.references.map((item) => item.referenceIndex),
+                data.referenceCount,
+              )}
+            </p>
+          </PageControls>
         </>
       ) : (
         <p>No bibliography entries were detected.</p>

@@ -39,8 +39,9 @@ function PasswordInput({
         required
         minLength={fresh ? 15 : undefined}
         maxLength={256}
+        aria-describedby={fresh ? `${id}-hint` : undefined}
       />
-      {fresh && <p>Use 15 to 128 characters.</p>}
+      {fresh && <p id={`${id}-hint`}>Use 15 to 128 characters.</p>}
     </div>
   )
 }
@@ -214,7 +215,12 @@ function Notifications({ api, ownerId }: Props) {
             {inbox.data.notifications.map(
               ({ jobId, state, updatedAt, unread }) => (
                 <li key={jobId}>
-                  <Link to={`/analysis/${jobId}`}>{outcomes[state]}</Link>
+                  <Link
+                    className="analysis-text-link"
+                    to={`/analysis/${jobId}`}
+                  >
+                    {outcomes[state]}
+                  </Link>
                   <p>
                     {accountDate.format(new Date(updatedAt))}
                     {unread && ' · Unread'}

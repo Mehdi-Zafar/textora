@@ -65,7 +65,7 @@ test('loads the original version and filters and requires fresh connected discov
   const selected = screen.getByRole('list', { name: 'Selected references' })
   expect(
     within(selected).getByRole<HTMLInputElement>('checkbox', {
-      name: 'Exclude Private notes from similarity score',
+      name: 'Exclude from score: Private notes',
     }).checked,
   ).toBe(true)
   fireEvent.click(screen.getByRole('button', { name: 'Queue analysis' }))

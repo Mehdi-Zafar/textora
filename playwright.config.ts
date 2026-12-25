@@ -27,7 +27,7 @@ export default defineConfig({
   testDir: './tests/e2e',
   testIgnore: [
     ...(databaseUrl ? [] : ['**/auth.spec.ts', '**/admin.spec.ts']),
-    ...(token ? [] : ['**/documents.spec.ts']),
+    ...(token ? [] : ['**/documents.spec.ts', '**/accessibility.spec.ts']),
   ],
   outputDir: 'test-results/playwright',
   forbidOnly: ci,

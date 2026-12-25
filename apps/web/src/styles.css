@@ -55,6 +55,11 @@
   --error-subtle: #4c293a;
 }
 
+/* Keep focused and linked content clear of the sticky header. */
+html {
+  scroll-padding-block-start: 5.5rem;
+}
+
 body {
   min-width: 320px;
   background: var(--background);
@@ -62,10 +67,7 @@ body {
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-select:focus-visible {
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
@@ -123,10 +125,6 @@ select:focus-visible {
   gap: 0.75rem;
 }
 
-.shell-content {
-  scroll-margin-top: 5rem;
-}
-
 .wordmark {
   display: inline-flex;
   min-height: 2.75rem;
@@ -182,6 +180,7 @@ select:focus-visible {
 .shell-nav-link[aria-current='page'] {
   background: var(--accent-subtle);
   color: var(--accent);
+  box-shadow: inset 0.1875rem 0 0 var(--accent);
 }
 
 .app-shell[data-sidebar='compact']
@@ -210,17 +209,18 @@ select:focus-visible {
 
 .theme-control {
   display: inline-flex;
-  flex: none;
   align-items: center;
+  min-width: 0;
   gap: 0.375rem;
   padding-inline-start: 0.65rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--muted-foreground);
   border-radius: 0.625rem;
   background: var(--surface);
   color: var(--muted-foreground);
 }
 
 .theme-control select {
+  min-width: 0;
   min-height: 2.625rem;
   border-radius: inherit;
   padding-inline: 0.25rem 0.5rem;
@@ -427,7 +427,6 @@ select:focus-visible {
   border: 1px solid var(--muted-foreground);
   border-radius: 0.5rem;
   background: var(--background);
-  scroll-margin-top: 5.5rem;
 }
 
 .account-controls {
@@ -596,12 +595,6 @@ select:focus-visible {
 
 .document-fields textarea {
   resize: vertical;
-}
-
-.document-fields textarea:focus-visible,
-.preview-text:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
 }
 
 .upload-options,
@@ -850,10 +843,6 @@ select:focus-visible {
   font-weight: 650;
 }
 
-.match-comparison h2 {
-  scroll-margin-block-start: 5rem;
-}
-
 .comparison-passages {
   display: grid;
   gap: 0.75rem;
@@ -913,10 +902,12 @@ select:focus-visible {
 }
 
 .match-comparison [data-operation='insertion'] {
+  text-decoration-style: double;
   background: var(--success-subtle);
 }
 
 .match-comparison [data-operation='deletion'] {
+  text-decoration-style: dashed;
   background: var(--error-subtle);
 }
 
@@ -1002,7 +993,7 @@ select:focus-visible {
 .report-reader mark.reader-selected {
   outline: 2px solid var(--accent);
   border-radius: 0.15rem;
-  scroll-margin-block-start: 5rem;
+  scroll-margin-block-start: 1rem;
 }
 
 .document-dialog {
@@ -1139,11 +1130,6 @@ select:focus-visible {
   cursor: pointer;
 }
 
-.organization-panel summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
 .organization-body {
   display: grid;
   gap: 0.75rem;
@@ -1170,7 +1156,7 @@ select:focus-visible {
 .organization-body :is(select, input:not([type='checkbox'])) {
   min-height: 2.75rem;
   width: 100%;
-  border: 1px solid var(--border);
+  border: 1px solid var(--muted-foreground);
   border-radius: 0.45rem;
   padding-inline: 0.6rem;
   background: var(--background);
@@ -1605,5 +1591,27 @@ select:focus-visible {
 @media (max-width: 30rem) {
   .status-card {
     flex-direction: column;
+  }
+}
+
+/* Forced colors drop backgrounds and shadows that mark a state. */
+@media (forced-colors: active) {
+  .shell-nav-link[aria-current='page'],
+  .analysis-choice:has(:checked),
+  .upload-options label:has(:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .analysis-stages li > span:first-child,
+  .report-bar,
+  mark {
+    forced-color-adjust: none;
+  }
+
+  /* Browsers paint a plate behind forced text that hides the system mark colors. */
+  mark {
+    background: Mark !important;
+    color: MarkText !important;
   }
 }

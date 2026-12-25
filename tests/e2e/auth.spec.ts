@@ -1,8 +1,8 @@
 import { Buffer } from 'node:buffer'
 import { readFile } from 'node:fs/promises'
-import process from 'node:process'
-import AxeBuilder from '@axe-core/playwright'
+import { URL } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
+import { checkAccessibility, useWorkflowSession } from './workflow.js'
 
 const password = 'textora browser test password'
 
@@ -143,26 +143,12 @@ test('explains reached account limits on mobile', async ({
   context,
   baseURL,
 }) => {
-  const sessions = JSON.parse(
-    process.env.TEXTORA_E2E_WORKFLOW_SESSIONS ?? '{}',
-  ) as Record<string, string>
-  await context.addCookies([
-    {
-      name: 'textora_session',
-      value: sessions.visitor!,
-      url: baseURL!,
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ])
+  await useWorkflowSession(context, new URL(baseURL!).origin, 'visitor')
   const checkPage = async () => {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320)
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-      .analyze()
-    expect(violations).toEqual([])
+    await checkAccessibility(page, 'account limits')
   }
   // The infrastructure suite proves enforcement. These responses stand in for a full account.
   await page.route('**/api/v1/auth/account/usage', (route) =>
@@ -251,10 +237,7 @@ test('recovers an account using a saved code and exports and deletes personal da
   await expect(recovery).toBeVisible()
   const code = await recovery.inputValue()
   expect(code).toMatch(/^[A-Za-z0-9_-]{43}$/u)
-  const accessibility = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze()
-  expect(accessibility.violations).toEqual([])
+  await checkAccessibility(page, 'recovery code')
 
   await page.getByRole('button', { name: 'Sign out' }).click()
   await page.getByRole('link', { name: 'Forgot your password?' }).click()

@@ -65,7 +65,12 @@ function Passage({
     <section className="comparison-passage" aria-label={heading}>
       <h3>{heading}</h3>
       {title && <p>{title}</p>}
-      <pre className="preview-text" tabIndex={0} aria-label={`${heading} text`}>
+      <pre
+        role="group"
+        className="preview-text"
+        tabIndex={0}
+        aria-label={`${heading} text`}
+      >
         {passageText(passage, steps, side)}
       </pre>
       {passage.truncated && (
@@ -102,6 +107,23 @@ function wordPositions(start: number, count: number) {
   return count === 1
     ? number.format(start)
     : `${number.format(start)}–${number.format(start + count - 1)}`
+}
+
+function EditLegend({ steps }: { steps: Alignment }) {
+  const used = (['substitution', 'insertion', 'deletion'] as const).filter(
+    (operation) => steps.some((step) => step.operation === operation),
+  )
+  if (!used.length) return null
+  return (
+    <p className="reader-legend">
+      {used.map((operation) => (
+        <mark key={operation} data-operation={operation}>
+          {operations[operation]}
+        </mark>
+      ))}
+      <span>Underline styles show how the passages differ.</span>
+    </p>
+  )
 }
 
 function AlignmentTable({ steps }: { steps: Alignment }) {
@@ -196,6 +218,7 @@ export function MatchComparison({
       ) : (
         detail && (
           <>
+            <EditLegend steps={detail.alignment} />
             <div className="comparison-passages">
               <Passage
                 passage={detail.submitted}

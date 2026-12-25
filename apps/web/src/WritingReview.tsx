@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Button, Card } from '@textora/ui'
+import { Button, Card, PageControls } from '@textora/ui'
 import { ApiError } from './api'
 import type { ReportReviewProps } from './report-view-api'
 import type { WritingSuggestion } from './writing-report-api'
@@ -46,7 +46,7 @@ function SuggestionGroup({
         })}
       </ul>
       {suggestions.length > size && (
-        <nav
+        <PageControls
           className="analysis-actions"
           aria-label={`${category} suggestion pages`}
         >
@@ -64,7 +64,12 @@ function SuggestionGroup({
           >
             Next {name} suggestions
           </Button>
-        </nav>
+          <p role="status">
+            {category} suggestions {offset + 1}–
+            {Math.min(offset + size, suggestions.length)} of{' '}
+            {suggestions.length}
+          </p>
+        </PageControls>
       )}
     </section>
   )

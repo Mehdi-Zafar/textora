@@ -239,7 +239,9 @@ export function AuthPage({
               </p>
               {!registering && (
                 <p>
-                  <Link to="/reset-password">Forgot your password?</Link>
+                  <Link to="/reset-password" className="analysis-text-link">
+                    Forgot your password?
+                  </Link>
                 </p>
               )}
             </>

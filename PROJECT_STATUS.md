@@ -4,8 +4,8 @@ Updated 2026-12-26.
 
 | Item | Status |
 | --- | --- |
-| Last completed | J03 — Security review |
-| Next | J04 — Accessibility review |
+| Last completed | J04 — Accessibility review |
+| Next | J05 — Performance review |
 | Blocked | H04 — Independent benchmark pending calibration and holdout cohorts |
 | Working tree baseline | Empty Git repository on unborn `master` before A01 |
 
@@ -73,6 +73,8 @@ J02 adds per-account limits on original file storage, documents, private sources
 
 J03 reviews authentication, authorization, parsing, retrieval, dependencies, and sensitive data handling. It found no critical defect. Parser processes can no longer delete or rename files or start programs, a crafted document can no longer stall the API, and the built page has a Content Security Policy. A regression suite checks every documented endpoint without a session, from a foreign origin, and from another account. [Findings and remaining risks](docs/SECURITY.md#j03-security-review)
 
+J04 reviews navigation, contrast, labels, report interaction, and narrow layouts against WCAG 2.2 AA. Focused controls stay clear of the sticky header, focus stays near the work after actions and paging, field borders are visible, and comparison edits have distinct underlines and a legend. A browser audit checks 20 page states in both themes at two widths, and a keyboard walkthrough covers the main workflow. [Findings and remaining limits](docs/ACCESSIBILITY.md#j04-accessibility-review)
+
 ## Decisions and limits
 
 - Use Node.js 24 LTS, npm 11, Python 3.13, PostgreSQL 17 with pgvector, and Redis Open Source 8 with BullMQ on a single machine. A02 uses TypeScript 6.0 in the supported typescript-eslint range and Ruff for Python linting and formatting. [Decisions](docs/DECISIONS.md)
@@ -92,7 +94,7 @@ J03 reviews authentication, authorization, parsing, retrieval, dependencies, and
 - Version comparison shows up to 200 lines and 12,000 UTF-16 units per version and compares the full extracted texts for equality. All report exports use sampled evidence. Shared summaries omit document text, names, source identifiers, and excerpts. Account archives stream live data and can be interrupted by storage faults or session revocation. [Version comparison](docs/ARCHITECTURE.md#document-versioning-and-comparison) · [Report sharing](docs/ARCHITECTURE.md#report-exports-and-private-links) · [Account archive](docs/ARCHITECTURE.md#account-settings-and-data-control)
 - Retention is off by default. Cleanup runs only while the worker is running, at startup and hourly, so an expired item can remain stored for up to an hour. Sessions and links stop working at expiry regardless. The storage limit covers original files, and database text is outside it. Files without a record are reported for the operator to remove. Source deletion is available through the API only. Guest use is excluded. [Cleanup and retention](docs/ARCHITECTURE.md#cleanup-and-retention) · [Decisions](docs/DECISIONS.md)
 - Administration monitoring uses one worker heartbeat and marks it stale after 30 seconds. Provider observations reflect the latest recorded outbound request with consent. The audit view shows up to 20 role changes. [Administration health](docs/ARCHITECTURE.md#administration-health)
-- The D09 accessibility gate covers Chromium at 1440 px in dark mode and 320 px in light mode. It uses WCAG 2.1 A and AA tagged axe rules and keyboard checks on the tested workflow. The release-wide accessibility review is tracked in J04. [Testing](docs/TESTING.md#frontend-checks) · [Roadmap](TASKS.md#phase-j--production-readiness)
+- The accessibility review covers Chromium without a screen reader, another browser engine, or participants with disabilities. PDF exports are untagged. [Accessibility limits](docs/ACCESSIBILITY.md#remaining-limits)
 - Crossref pacing and cooldown state are shared by jobs using one runtime in one process. Metadata links retain unverified rights status. The runtime returns distinct outcomes for an unresolved DOI, a rate limit, an unavailable provider, and a skipped lookup. [Crossref lookup profile](docs/DATA_SOURCES.md#crossref-lookup-profile)
 - Citation coverage depends on recognizing common IEEE and APA forms and on bibliography headings and paragraph breaks surviving extraction. Detection examines up to 120 characters inside numeric brackets or 420 inside parentheses. Each collection is capped at 2,000 entries and each marker at 32 targets. Linking returns up to 16 candidate references and unmatched number ranges per target. [Citation extraction and linking](docs/ARCHITECTURE.md#structured-citation-extraction)
 - Reference verification covers a single DOI per request and common bibliography forms. Sparse provider fields and unconventional citation formatting can leave fields unresolved. Personal author comparison uses surnames, and the API retains the first metadata observation per report reference. [Reference verification](docs/ARCHITECTURE.md#reference-verification)
@@ -100,6 +102,8 @@ J03 reviews authentication, authorization, parsing, retrieval, dependencies, and
 - GitHub Actions runs on Ubuntu 24.04 with pinned action commits and a read-only repository token. The first hosted run is tracked in GitHub Actions. [Workflow](.github/workflows/ci.yml)
 
 ## Validation
+
+- J04 passed lint, formatting, type checks, production builds, 138 JavaScript tests (2 workspace, 80 API, and 56 frontend), 100 Python tests, 81 infrastructure test entries, and 22 Chromium tests. Seven opt-in model artifact checks were skipped. The suites ran separately, not as one `npm run check:ci` run. The audit reported 112 covered focus stops before the fixes and no findings after them. High contrast mode and focus outlines were also reviewed in captured screens. Vite warned about the 529.84 kB initial JavaScript chunk. [Accessibility review](docs/ACCESSIBILITY.md#j04-accessibility-review)
 
 - J03 passed lint, formatting, type checks, production builds, 135 JavaScript tests (2 workspace, 80 API, and 53 frontend), 100 Python tests, 81 infrastructure test entries, and 19 Chromium tests. Seven opt-in model artifact checks were skipped, so the stricter parser process limits have not been run with the real embedding or assessment models. `npm audit` and `uv audit` reported no known vulnerabilities, and `npm ci` installed the patched lockfile. The suites ran separately on a machine shared with other workloads. One frontend run beside the Python suite had two timeouts, and a run on its own passed. Removing one ownership check and one origin check from the compiled API made the matching security tests fail, as intended. PostgreSQL applied all 18 migrations and found none pending on redeployment. Vite warned about the 528.39 kB initial JavaScript chunk. [Security regression suite](docs/TESTING.md#security-regression-suite)
 

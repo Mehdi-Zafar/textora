@@ -9,7 +9,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { Badge, Button, Card, buttonClasses } from '@textora/ui'
+import { Badge, Button, Card, PageControls, buttonClasses } from '@textora/ui'
 import { ApiError, type ApiClient, type ReportFormat } from './api'
 import {
   providerNames,
@@ -168,7 +168,10 @@ export function AnalysisHistory({ api, ownerId }: Props) {
         </Card>
       )}
       {(cursor || next) && (
-        <nav className="library-pagination" aria-label="Analysis pages">
+        <PageControls
+          className="library-pagination"
+          aria-label="Analysis pages"
+        >
           <Button
             variant="outline"
             disabled={!cursor}
@@ -176,7 +179,7 @@ export function AnalysisHistory({ api, ownerId }: Props) {
           >
             Previous
           </Button>
-          <span>Page {pages.length + 1}</span>
+          <span role="status">Page {pages.length + 1}</span>
           <Button
             variant="outline"
             disabled={!next}
@@ -184,7 +187,7 @@ export function AnalysisHistory({ api, ownerId }: Props) {
           >
             Next
           </Button>
-        </nav>
+        </PageControls>
       )}
     </ContentPage>
   )
@@ -193,6 +196,7 @@ export function AnalysisHistory({ api, ownerId }: Props) {
 export function AnalysisProgress({ api, ownerId }: Props) {
   const { jobId = '' } = useParams()
   const client = useQueryClient()
+  const statusHeading = useRef<HTMLHeadingElement>(null)
   const key = ['analysis', ownerId, 'job', jobId]
   const progress = useQuery({
     queryKey: key,
@@ -211,6 +215,8 @@ export function AnalysisProgress({ api, ownerId }: Props) {
     onSuccess: async (job) => {
       await client.cancelQueries({ queryKey: key })
       client.setQueryData(key, job)
+      // The pressed button is replaced by the actions for the new state.
+      statusHeading.current?.focus()
     },
     onSettled: () => {
       void client.invalidateQueries({ queryKey: key })
@@ -276,7 +282,9 @@ export function AnalysisProgress({ api, ownerId }: Props) {
         <Card className="document-card analysis-progress">
           <div className="analysis-heading">
             <div>
-              <h2>Job status</h2>
+              <h2 ref={statusHeading} tabIndex={-1}>
+                Job status
+              </h2>
               <p>Version {job.versionNumber}</p>
             </div>
             <div role="status">
@@ -404,6 +412,14 @@ const percent = new Intl.NumberFormat(undefined, {
   style: 'percent',
   maximumFractionDigits: 1,
 })
+function similarityText({ score }: ReportOverview) {
+  return score.status === 'available' &&
+    score.percentage !== null &&
+    score.eligibleWords > 0
+    ? percent.format(score.percentage / 100)
+    : 'Unavailable'
+}
+
 function Metrics({
   report,
   filtered,
@@ -421,9 +437,7 @@ function Metrics({
   return (
     <Card className="document-card report-similarity">
       <h2>Verified similarity</h2>
-      <p className="report-score">
-        {available ? percent.format(score.percentage! / 100) : 'Unavailable'}
-      </p>
+      <p className="report-score">{similarityText(report)}</p>
       {available ? (
         <>
           <p>
@@ -644,6 +658,11 @@ function ReportDownload({
           ? `Preparing ${reportFormats[format]}…`
           : `Download ${reportFormats[format]}`}
       </Button>
+      <p role="status" className="sr-only">
+        {download.isPending
+          ? `Preparing ${reportFormats[format]}.`
+          : download.isSuccess && 'The report file is ready.'}
+      </p>
       {download.isError && (
         <p role="alert">The report could not be downloaded. Try again.</p>
       )}
@@ -724,6 +743,7 @@ function ReportWorkspace({
             busy={update.isPending}
             failed={update.isError}
             applied={applied !== null}
+            similarity={similarityText(visibleReport)}
             onApply={(filters) => {
               if (applying.current) return
               applying.current = true

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Card } from '@textora/ui'
 import { useLocation } from 'react-router'
@@ -26,6 +26,7 @@ export function ReportSharing({
   updating: boolean
 }) {
   const client = useQueryClient()
+  const linksHeading = useRef<HTMLHeadingElement>(null)
   const [open, setOpen] = useState(false)
   const [hours, setHours] = useState(24)
   const [link, setLink] = useState<{ id: string; url: string } | null>(null)
@@ -51,6 +52,7 @@ export function ReportSharing({
     mutationFn: (shareId: string) => api.revokeReportShare(jobId, shareId),
     onSuccess: (_result, shareId) => {
       setLink((current) => (current?.id === shareId ? null : current))
+      linksHeading.current?.focus()
       void client.invalidateQueries({ queryKey })
     },
   })
@@ -105,7 +107,9 @@ export function ReportSharing({
               <p role="status">Copy this link now. Textora displays it once.</p>
             </div>
           )}
-          <h3>Active links</h3>
+          <h3 ref={linksHeading} tabIndex={-1}>
+            Active links
+          </h3>
           {shares.isPending && <p role="status">Loading links…</p>}
           {shares.isError && (
             <Button variant="outline" onClick={() => void shares.refetch()}>
@@ -125,6 +129,7 @@ export function ReportSharing({
                     type="button"
                     variant="outline"
                     disabled={busy}
+                    aria-label={`Revoke link created ${date.format(new Date(share.createdAt))}`}
                     onClick={() => revoke.mutate(share.id)}
                   >
                     Revoke link

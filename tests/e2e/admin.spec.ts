@@ -1,6 +1,6 @@
-import process from 'node:process'
-import AxeBuilder from '@axe-core/playwright'
+import { URL } from 'node:url'
 import { expect, test } from '@playwright/test'
+import { checkAccessibility, useWorkflowSession } from './workflow.js'
 
 test('shows administration health only to administrators on mobile', async ({
   page,
@@ -8,26 +8,17 @@ test('shows administration health only to administrators on mobile', async ({
   baseURL,
   request,
 }) => {
-  const sessions = JSON.parse(
-    process.env.TEXTORA_E2E_WORKFLOW_SESSIONS ?? '{}',
-  ) as Record<string, string>
-  const cookie = (account: string) => ({
-    name: 'textora_session',
-    value: sessions[account]!,
-    url: baseURL!,
-    httpOnly: true,
-    sameSite: 'Lax' as const,
-  })
+  const origin = new URL(baseURL!).origin
   await page.setViewportSize({ width: 320, height: 850 })
   expect((await request.get('/api/v1/admin/health')).status()).toBe(401)
-  await context.addCookies([cookie('visitor')])
+  await useWorkflowSession(context, origin, 'visitor')
   await page.goto('/admin')
   await expect(
     page.getByText('Administrator access is required.'),
   ).toBeVisible()
   expect((await page.request.get('/api/v1/admin/health')).status()).toBe(403)
 
-  await context.addCookies([cookie('administrator')])
+  await useWorkflowSession(context, origin, 'administrator')
   await page.reload()
   await expect(
     page.getByRole('heading', { name: 'Administration health' }),
@@ -77,8 +68,5 @@ test('shows administration health only to administrators on mobile', async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   )
-  const accessibility = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze()
-  expect(accessibility.violations).toEqual([])
+  await checkAccessibility(page, 'administration health')
 })
