@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Activity,
@@ -10,6 +10,7 @@ import {
 import {
   Link,
   Navigate,
+  Outlet,
   Route,
   Routes,
   matchPath,
@@ -25,6 +26,59 @@ import { DocumentLibrary } from './DocumentLibrary'
 import { UploadPage } from './UploadPage'
 import heroImage from './assets/research-desk.jpg'
 
+const AnalysisHistory = lazy(() =>
+  import('./AnalysisPages').then(({ AnalysisHistory }) => ({
+    default: AnalysisHistory,
+  })),
+)
+const AnalysisProgress = lazy(() =>
+  import('./AnalysisPages').then(({ AnalysisProgress }) => ({
+    default: AnalysisProgress,
+  })),
+)
+const AnalysisReport = lazy(() =>
+  import('./AnalysisPages').then(({ AnalysisReport }) => ({
+    default: AnalysisReport,
+  })),
+)
+const NewAnalysis = lazy(() =>
+  import('./NewAnalysis').then(({ NewAnalysis }) => ({ default: NewAnalysis })),
+)
+const Reanalysis = lazy(() =>
+  import('./NewAnalysis').then(({ Reanalysis }) => ({ default: Reanalysis })),
+)
+const BatchAnalysis = lazy(() =>
+  import('./BatchAnalysis').then(({ BatchAnalysis }) => ({
+    default: BatchAnalysis,
+  })),
+)
+const RecentAnalysisBatches = lazy(() =>
+  import('./BatchAnalysis').then(({ RecentAnalysisBatches }) => ({
+    default: RecentAnalysisBatches,
+  })),
+)
+const BatchProgress = lazy(() =>
+  import('./BatchAnalysis').then(({ BatchProgress }) => ({
+    default: BatchProgress,
+  })),
+)
+const Dashboard = lazy(() =>
+  import('./Dashboard').then(({ Dashboard }) => ({ default: Dashboard })),
+)
+const AdminHealth = lazy(() =>
+  import('./AdminHealth').then(({ AdminHealth }) => ({ default: AdminHealth })),
+)
+const SharedReportPage = lazy(() =>
+  import('./ReportSharing').then(({ SharedReportPage }) => ({
+    default: SharedReportPage,
+  })),
+)
+const PasswordReset = lazy(() =>
+  import('./PasswordReset').then(({ PasswordReset }) => ({
+    default: PasswordReset,
+  })),
+)
+
 const sessionKey = ['account-session']
 const pageTitles = {
   '/': '',
@@ -32,9 +86,47 @@ const pageTitles = {
   '/register': 'Create an account',
   '/sign-in': 'Sign in',
   '/account': 'Account',
+  '/reset-password': 'Reset password',
+  '/shared-report': 'Shared similarity report',
+  '/dashboard': 'Dashboard',
+  '/admin': 'Administration health',
   '/documents': 'Document library',
   '/documents/new': 'Add a document',
   '/documents/:id': 'Document details',
+  '/documents/:id/versions/:versionId': 'Document version',
+  '/analysis': 'Analyses',
+  '/analysis/new': 'New analysis',
+  '/analysis/batch': 'Batch analysis',
+  '/analysis/batches': 'Recent batches',
+  '/analysis/batches/:batchId': 'Batch progress',
+  '/analysis/:jobId': 'Analysis progress',
+  '/analysis/:jobId/report': 'Similarity report',
+  '/analysis/:jobId/reanalyze': 'Run a new analysis',
+}
+
+function returnToWorkspace(value: unknown) {
+  if (typeof value !== 'string') return '/account'
+  if (value === '/dashboard' || value === '/admin') return value
+  const documentsPage = /^\/documents(?:\/(?:new|[a-f0-9-]{36}))?$/iu
+  const documentVersion =
+    /^\/documents\/[a-f0-9-]{36}\/versions\/[a-f0-9-]{36}$/iu
+  const analysisPage =
+    /^\/analysis(?:\/[a-f0-9-]{36}(?:\/(?:report|reanalyze))?)?$/iu
+  const newAnalysis =
+    /^\/analysis\/new(?:\?documentId=[a-f0-9-]{36}(?:&versionId=[a-f0-9-]{36})?)?$/iu
+  const batchPage = /^\/analysis\/(?:batch|batches(?:\/[a-f0-9-]{36})?)$/iu
+  const documentHistory =
+    /^\/analysis\?documentId=[a-f0-9-]{36}(?:&versionId=[a-f0-9-]{36})?$/iu
+  return [
+    documentsPage,
+    documentVersion,
+    analysisPage,
+    newAnalysis,
+    batchPage,
+    documentHistory,
+  ].some((path) => path.test(value))
+    ? value
+    : '/account'
 }
 
 function Home() {
@@ -137,7 +229,7 @@ function NotFound() {
 }
 
 export function App({ api }: { api: ApiClient }) {
-  const { pathname, state } = useLocation()
+  const { pathname, search, state } = useLocation()
   const title =
     Object.entries(pageTitles).find(([path]) =>
       matchPath(path, pathname),
@@ -152,22 +244,30 @@ export function App({ api }: { api: ApiClient }) {
     refetchInterval: ({ state }) => (state.data ? 60_000 : false),
   })
   const signedIn = session.isSuccess && Boolean(session.data)
-  const ownerId = signedIn ? session.data?.id : undefined
-  const requestedDocumentPage =
-    typeof state?.documentPage === 'string' &&
-    /^\/documents(?:\/(?:new|[a-f0-9-]{36}))?$/iu.test(state.documentPage)
-      ? (state.documentPage as string)
-      : '/account'
-  const documentAccess = session.isPending ? (
+  const deletionPending = signedIn && session.data?.deletionPending === true
+  const ownerId = signedIn && !deletionPending ? session.data?.id : undefined
+  const adminId = session.data?.admin === true ? ownerId : undefined
+  const requestedWorkspacePage = returnToWorkspace(state?.documentPage)
+  const workspace =
+    pathname === '/admin'
+      ? 'Administration health'
+      : pathname === '/dashboard'
+        ? 'Dashboard'
+        : pathname.startsWith('/analysis')
+          ? 'Analyses'
+          : 'Documents'
+  const documentAccess = deletionPending ? (
+    <Navigate to="/account" replace />
+  ) : session.isPending ? (
     <ContentPage
-      title="Documents"
-      description="Checking access to your private library."
+      title={workspace}
+      description="Checking access to your private workspace."
     >
       <p role="status">Checking your session…</p>
     </ContentPage>
   ) : session.isError ? (
     <ContentPage
-      title="Documents"
+      title={workspace}
       description="Your session could not be checked."
     >
       <Button onClick={() => void session.refetch()}>
@@ -175,15 +275,23 @@ export function App({ api }: { api: ApiClient }) {
       </Button>
     </ContentPage>
   ) : (
-    <Navigate to="/sign-in" replace state={{ documentPage: pathname }} />
+    <Navigate
+      to="/sign-in"
+      replace
+      state={{ documentPage: pathname + search }}
+    />
   )
   const previousOwner = useRef(ownerId)
 
   useEffect(() => {
     const previous = previousOwner.current
     previousOwner.current = ownerId
-    if (previous && previous !== ownerId)
+    if (previous && previous !== ownerId) {
       queryClient.removeQueries({ queryKey: ['documents', previous] })
+      queryClient.removeQueries({ queryKey: ['analysis', previous] })
+      queryClient.removeQueries({ queryKey: ['dashboard', previous] })
+      queryClient.removeQueries({ queryKey: ['account', previous] })
+    }
   }, [ownerId, queryClient])
 
   async function saveSession(account: Account | null) {
@@ -202,6 +310,7 @@ export function App({ api }: { api: ApiClient }) {
 
   return (
     <AppShell
+      admin={Boolean(adminId)}
       accountStatus={
         session.isPending ? 'checking' : signedIn ? 'signed-in' : 'signed-out'
       }
@@ -209,6 +318,27 @@ export function App({ api }: { api: ApiClient }) {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/status" element={<ServiceStatus api={api} />} />
+        <Route
+          path="/admin"
+          element={
+            adminId ? (
+              <Suspense fallback={<p role="status">Loading administration…</p>}>
+                <AdminHealth
+                  key={adminId}
+                  api={api}
+                  accountId={adminId}
+                  onAccessChanged={() => void session.refetch()}
+                />
+              </Suspense>
+            ) : ownerId ? (
+              <ContentPage title="Administration health">
+                <p>Administrator access is required.</p>
+              </ContentPage>
+            ) : (
+              documentAccess
+            )
+          }
+        />
         <Route
           path="/register"
           element={
@@ -228,7 +358,10 @@ export function App({ api }: { api: ApiClient }) {
           path="/sign-in"
           element={
             signedIn ? (
-              <Navigate to={requestedDocumentPage} replace />
+              <Navigate
+                to={deletionPending ? '/account' : requestedWorkspacePage}
+                replace
+              />
             ) : (
               <AuthPage
                 key="sign-in"
@@ -241,7 +374,46 @@ export function App({ api }: { api: ApiClient }) {
         />
         <Route
           path="/account"
-          element={<AccountPage session={session} onSignOut={signOut} />}
+          element={
+            <AccountPage
+              api={api}
+              session={session}
+              onSignOut={signOut}
+              onSessionEnded={() => saveSession(null)}
+            />
+          }
+        />
+        <Route
+          path="/reset-password"
+          element={
+            signedIn ? (
+              <Navigate to="/account" replace />
+            ) : (
+              <Suspense fallback={<p role="status">Loading password reset…</p>}>
+                <PasswordReset api={api} />
+              </Suspense>
+            )
+          }
+        />
+        <Route
+          path="/shared-report"
+          element={
+            <Suspense fallback={<p role="status">Loading shared report…</p>}>
+              <SharedReportPage api={api} />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/dashboard"
+          element={
+            ownerId ? (
+              <Suspense fallback={<p role="status">Loading dashboard…</p>}>
+                <Dashboard key={ownerId} api={api} ownerId={ownerId} />
+              </Suspense>
+            ) : (
+              documentAccess
+            )
+          }
         />
         <Route
           path="/documents"
@@ -273,6 +445,132 @@ export function App({ api }: { api: ApiClient }) {
             )
           }
         />
+        <Route
+          path="/documents/:id/versions/:versionId"
+          element={
+            ownerId ? (
+              <DocumentDetails key={ownerId} api={api} ownerId={ownerId} />
+            ) : (
+              documentAccess
+            )
+          }
+        />
+        <Route
+          element={
+            <Suspense fallback={<p role="status">Loading analysis page…</p>}>
+              <Outlet />
+            </Suspense>
+          }
+        >
+          <Route
+            path="/analysis"
+            element={
+              ownerId ? (
+                <AnalysisHistory
+                  key={ownerId + search}
+                  api={api}
+                  ownerId={ownerId}
+                />
+              ) : (
+                documentAccess
+              )
+            }
+          />
+          <Route
+            path="/analysis/batch"
+            element={
+              ownerId ? (
+                <BatchAnalysis key={ownerId} api={api} ownerId={ownerId} />
+              ) : (
+                documentAccess
+              )
+            }
+          />
+          <Route
+            path="/analysis/batches"
+            element={
+              ownerId ? (
+                <RecentAnalysisBatches
+                  key={ownerId}
+                  api={api}
+                  ownerId={ownerId}
+                />
+              ) : (
+                documentAccess
+              )
+            }
+          />
+          <Route
+            path="/analysis/batches/:batchId"
+            element={
+              ownerId ? (
+                <BatchProgress
+                  key={ownerId + pathname}
+                  api={api}
+                  ownerId={ownerId}
+                />
+              ) : (
+                documentAccess
+              )
+            }
+          />
+          <Route
+            path="/analysis/:jobId/reanalyze"
+            element={
+              ownerId ? (
+                <Reanalysis
+                  key={ownerId + pathname}
+                  api={api}
+                  ownerId={ownerId}
+                />
+              ) : (
+                documentAccess
+              )
+            }
+          />
+          <Route
+            path="/analysis/new"
+            element={
+              ownerId ? (
+                <NewAnalysis
+                  key={ownerId + search}
+                  api={api}
+                  ownerId={ownerId}
+                />
+              ) : (
+                documentAccess
+              )
+            }
+          />
+          <Route
+            path="/analysis/:jobId"
+            element={
+              ownerId ? (
+                <AnalysisProgress
+                  key={ownerId + pathname}
+                  api={api}
+                  ownerId={ownerId}
+                />
+              ) : (
+                documentAccess
+              )
+            }
+          />
+          <Route
+            path="/analysis/:jobId/report"
+            element={
+              ownerId ? (
+                <AnalysisReport
+                  key={ownerId + pathname}
+                  api={api}
+                  ownerId={ownerId}
+                />
+              ) : (
+                documentAccess
+              )
+            }
+          />
+        </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
     </AppShell>

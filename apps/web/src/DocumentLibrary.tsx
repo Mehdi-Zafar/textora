@@ -3,8 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, FileText, Plus, Search } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { Button, Card, buttonClasses } from '@textora/ui'
-import type { ApiClient } from './api'
+import type { ApiClient, LibraryFilters } from './api'
 import { ContentPage } from './AppShell'
+import { LibraryOrganization } from './LibraryOrganization'
 
 export function documentFormat(mediaType: string) {
   if (mediaType === 'application/pdf') return 'PDF'
@@ -32,11 +33,13 @@ export function DocumentLibrary({
   const { state } = useLocation()
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
+  const [filters, setFilters] = useState<LibraryFilters>({})
+  const [organizing, setOrganizing] = useState(false)
   const [cursors, setCursors] = useState<string[]>([])
   const cursor = cursors.at(-1)
   const library = useQuery({
-    queryKey: ['documents', ownerId, 'list', query, cursor],
-    queryFn: ({ signal }) => api.documents(query, cursor, signal),
+    queryKey: ['documents', ownerId, 'list', query, filters, cursor],
+    queryFn: ({ signal }) => api.documents(query, cursor, signal, filters),
     retry: false,
   })
 
@@ -77,6 +80,23 @@ export function DocumentLibrary({
           <Plus size={17} aria-hidden="true" /> Add document
         </Link>
       </div>
+      <details
+        className="organization-panel"
+        onToggle={(event) => setOrganizing(event.currentTarget.open)}
+      >
+        <summary>Folders, tags, and sorting</summary>
+        {organizing && (
+          <LibraryOrganization
+            api={api}
+            ownerId={ownerId}
+            filters={filters}
+            onChange={(next) => {
+              setCursors([])
+              setFilters(next)
+            }}
+          />
+        )}
+      </details>
       {library.isPending ? (
         <p role="status">Loading your documents…</p>
       ) : library.isError ? (
@@ -111,7 +131,7 @@ export function DocumentLibrary({
         <Card className="document-card library-empty">
           <FileText size={26} aria-hidden="true" />
           <p role="status">
-            {query || cursor
+            {query || cursor || filters.folder || filters.tag
               ? 'No documents found on this page.'
               : 'Your library is empty. Add a file or paste text to get started.'}
           </p>

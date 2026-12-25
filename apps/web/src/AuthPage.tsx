@@ -124,6 +124,13 @@ export function AuthPage({
                   You signed out.
                 </p>
               )}
+              {!registering && state?.accountAction && (
+                <p className="auth-notice" role="status">
+                  {state.accountAction === 'account-deleted'
+                    ? 'Your account and its data were deleted.'
+                    : 'Password changed. Sign in with your new password.'}
+                </p>
+              )}
               {!registering && state?.signInRequired === true && (
                 <p className="auth-notice" role="status">
                   Sign in to view your account.
@@ -131,7 +138,11 @@ export function AuthPage({
               )}
               {!registering && state?.documentPage && (
                 <p className="auth-notice" role="status">
-                  Sign in to access your private documents.
+                  {state.documentPage === '/dashboard'
+                    ? 'Sign in to open your dashboard.'
+                    : state.documentPage === '/admin'
+                      ? 'Sign in to check administration access.'
+                      : 'Sign in to access your private documents.'}
                 </p>
               )}
               <form
@@ -226,6 +237,11 @@ export function AuthPage({
                   {registering ? 'Sign in' : 'Create an account'}
                 </Link>
               </p>
+              {!registering && (
+                <p>
+                  <Link to="/reset-password">Forgot your password?</Link>
+                </p>
+              )}
             </>
           )}
         </div>

@@ -3,13 +3,16 @@ import type { ReactNode } from 'react'
 import {
   Activity,
   CircleUserRound,
+  Columns3,
   Files,
   LayoutGrid,
+  ListChecks,
   LogIn,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
   ScanText,
+  ShieldCheck,
   UserRoundPlus,
   X,
 } from 'lucide-react'
@@ -20,10 +23,17 @@ const navigation = [
   { label: 'Overview', path: '/', icon: LayoutGrid },
   { label: 'Service status', path: '/status', icon: Activity },
 ]
+const adminNavigation = {
+  label: 'Administration',
+  path: '/admin',
+  icon: ShieldCheck,
+}
 const accountNavigation = {
   checking: [],
   'signed-in': [
+    { label: 'Dashboard', path: '/dashboard', icon: Columns3 },
     { label: 'Documents', path: '/documents', icon: Files },
+    { label: 'Analyses', path: '/analysis', icon: ListChecks },
     { label: 'Account', path: '/account', icon: CircleUserRound },
   ],
   'signed-out': [
@@ -51,40 +61,46 @@ function Brand({ onNavigate }: { onNavigate?: () => void }) {
 
 function Navigation({
   accountStatus,
+  admin,
   compact = false,
   onNavigate,
 }: {
   accountStatus: AccountStatus
+  admin: boolean
   compact?: boolean
   onNavigate?: () => void
 }) {
   return (
     <nav className="shell-nav" aria-label="Primary">
-      {[...navigation, ...accountNavigation[accountStatus]].map(
-        ({ icon: Icon, label, path }) => (
-          <NavLink
-            key={path}
-            to={path}
-            end={path !== '/documents'}
-            className="shell-nav-link"
-            aria-label={label}
-            title={compact ? label : undefined}
-            onClick={onNavigate}
-          >
-            <Icon size={19} aria-hidden="true" />
-            <span className="nav-label">{label}</span>
-          </NavLink>
-        ),
-      )}
+      {[
+        ...navigation,
+        ...accountNavigation[accountStatus],
+        ...(admin ? [adminNavigation] : []),
+      ].map(({ icon: Icon, label, path }) => (
+        <NavLink
+          key={path}
+          to={path}
+          end={path !== '/documents' && path !== '/analysis'}
+          className="shell-nav-link"
+          aria-label={label}
+          title={compact ? label : undefined}
+          onClick={onNavigate}
+        >
+          <Icon size={19} aria-hidden="true" />
+          <span className="nav-label">{label}</span>
+        </NavLink>
+      ))}
     </nav>
   )
 }
 
 export function AppShell({
   accountStatus,
+  admin = false,
   children,
 }: {
   accountStatus: AccountStatus
+  admin?: boolean
   children: ReactNode
 }) {
   const { pathname } = useLocation()
@@ -133,7 +149,11 @@ export function AppShell({
         aria-label="Workspace sidebar"
       >
         <Brand />
-        <Navigation accountStatus={accountStatus} compact={compact} />
+        <Navigation
+          accountStatus={accountStatus}
+          admin={admin}
+          compact={compact}
+        />
       </aside>
       <div className="shell-workspace">
         <header className="site-header">
@@ -204,7 +224,11 @@ export function AppShell({
               <X size={20} aria-hidden="true" />
             </button>
           </div>
-          <Navigation accountStatus={accountStatus} onNavigate={closeDrawer} />
+          <Navigation
+            accountStatus={accountStatus}
+            admin={admin}
+            onNavigate={closeDrawer}
+          />
         </div>
       </dialog>
     </div>
@@ -214,17 +238,22 @@ export function AppShell({
 export function ContentPage({
   title,
   description,
+  className,
   children,
 }: {
   title: string
-  description: string
+  description?: string
+  className?: string
   children: ReactNode
 }) {
   const heading = useId()
   return (
-    <section className="interior" aria-labelledby={heading}>
+    <section
+      className={className ? `interior ${className}` : 'interior'}
+      aria-labelledby={heading}
+    >
       <h1 id={heading}>{title}</h1>
-      <p className="intro">{description}</p>
+      {description && <p className="intro">{description}</p>}
       {children}
     </section>
   )

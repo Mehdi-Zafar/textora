@@ -1,12 +1,37 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Download, FileText, Pencil, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Download,
+  FileText,
+  Pencil,
+  Play,
+  Trash2,
+} from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Badge, Button, Card, buttonClasses } from '@textora/ui'
-import { ApiError, type ApiClient, type DocumentRecord } from './api'
+import {
+  ApiError,
+  type ApiClient,
+  type DocumentRecord,
+  type DocumentVersion,
+} from './api'
 import { ContentPage } from './AppShell'
 import { documentDate, documentFormat, documentSize } from './DocumentLibrary'
+import { DocumentOrganization } from './LibraryOrganization'
 
+const DocumentVersions = lazy(() =>
+  import('./DocumentVersions').then(({ DocumentVersions }) => ({
+    default: DocumentVersions,
+  })),
+)
 type Preview = Awaited<ReturnType<ApiClient['preview']>>
 
 function DocumentPreview({ preview }: { preview: Preview }) {
@@ -107,16 +132,21 @@ function Details({
   api,
   ownerId,
   document,
+  version,
 }: {
   api: ApiClient
   ownerId: string
   document: DocumentRecord
+  version: DocumentVersion
 }) {
   const client = useQueryClient()
   const { state } = useLocation()
   const navigate = useNavigate()
-  const { id, title, version } = document
+  const { id, title } = document
+  const latest = document.version.id === version.id
   const [editing, setEditing] = useState(false)
+  const [organizing, setOrganizing] = useState(false)
+  const [showVersions, setShowVersions] = useState(false)
   const [newTitle, setNewTitle] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -175,6 +205,8 @@ function Details({
       void navigate('/documents', { replace: true, state: { deleted: true } })
       client.removeQueries({ queryKey: ['documents', ownerId, 'preview', id] })
       client.removeQueries({ queryKey: ['documents', ownerId, 'detail', id] })
+      client.removeQueries({ queryKey: ['documents', ownerId, 'versions', id] })
+      client.removeQueries({ queryKey: ['analysis', ownerId] })
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 404) {
         void client.invalidateQueries({
@@ -200,6 +232,11 @@ function Details({
           Document added to your library.
         </p>
       )}
+      {state?.versionUploaded === version.number && (
+        <p role="status" className="auth-notice">
+          Version {version.number} added.
+        </p>
+      )}
       <Card className="document-card detail-actions">
         <dl className="document-meta">
           <div>
@@ -212,14 +249,36 @@ function Details({
           </div>
           <div>
             <dt>Added</dt>
-            <dd>{documentDate.format(new Date(document.createdAt))}</dd>
+            <dd>{documentDate.format(new Date(version.createdAt))}</dd>
           </div>
           <div>
             <dt>Version</dt>
-            <dd>{version.number}</dd>
+            <dd>
+              {version.number}
+              {latest ? ' · Latest' : ''}
+            </dd>
           </div>
         </dl>
         <div className="document-actions">
+          {(version.analysisReady ?? preview.data?.status === 'ready') && (
+            <Link
+              to={`/analysis/new?documentId=${id}${latest ? '' : `&versionId=${version.id}`}`}
+              className={buttonClasses()}
+            >
+              <Play size={16} aria-hidden="true" /> Analyze document
+            </Link>
+          )}
+          <Link
+            to={`/analysis?documentId=${id}`}
+            className={buttonClasses('outline')}
+          >
+            Analysis history
+          </Link>
+          {!latest && (
+            <Link className="analysis-text-link" to={`/documents/${id}`}>
+              Open latest version
+            </Link>
+          )}
           <a
             href={api.documentDownload(id, version.id)}
             className={buttonClasses('outline')}
@@ -250,6 +309,22 @@ function Details({
             <Trash2 size={16} aria-hidden="true" /> Delete
           </Button>
         </div>
+        <details
+          className="organization-panel"
+          onToggle={(event) => setOrganizing(event.currentTarget.open)}
+        >
+          <summary>Organize document</summary>
+          {!!document.labels?.length && (
+            <p>{document.labels.map(({ label }) => label.name).join(' · ')}</p>
+          )}
+          {organizing && (
+            <DocumentOrganization
+              api={api}
+              ownerId={ownerId}
+              document={document}
+            />
+          )}
+        </details>
         {editing && (
           <form
             className="document-fields"
@@ -288,6 +363,22 @@ function Details({
         )}
         {saved && <p role="status">Title saved.</p>}
       </Card>
+      <details
+        className="organization-panel"
+        onToggle={(event) => setShowVersions(event.currentTarget.open)}
+      >
+        <summary>Versions</summary>
+        {showVersions && (
+          <Suspense fallback={<p role="status">Loading version controls…</p>}>
+            <DocumentVersions
+              api={api}
+              ownerId={ownerId}
+              documentId={id}
+              version={version}
+            />
+          </Suspense>
+        )}
+      </details>
       <Card className="document-card detail-preview">
         <div className="preview-title">
           <FileText size={20} aria-hidden="true" />
@@ -319,8 +410,8 @@ function Details({
       >
         <h2 id="delete-document-title">Delete this document?</h2>
         <p>
-          This removes the original file and its extracted text from your
-          library.
+          This removes every version and its extracted text from your library.
+          It also removes analyses and reports that used this document.
         </p>
         {deleteError && (
           <p role="alert" className="auth-error">
@@ -357,39 +448,74 @@ export function DocumentDetails({
   api: ApiClient
   ownerId: string
 }) {
-  const { id = '' } = useParams()
+  const { id = '', versionId } = useParams()
   const document = useQuery({
     queryKey: ['documents', ownerId, 'detail', id],
     queryFn: ({ signal }) => api.document(id, signal),
     retry: false,
     refetchOnWindowFocus: false,
   })
-  if (document.isSuccess)
+  const latest = document.data?.version.id
+  const needsVersion = !!versionId && versionId !== latest
+  const version = useQuery({
+    queryKey: ['documents', ownerId, 'versions', id, 'detail', versionId],
+    queryFn: ({ signal }) => api.documentVersion(id, versionId!, signal),
+    enabled: document.isSuccess && needsVersion,
+    retry: false,
+    refetchOnWindowFocus: false,
+  })
+  const selected = needsVersion
+    ? version.isSuccess
+      ? version.data
+      : undefined
+    : document.data?.version
+  if (document.isSuccess && selected)
     return (
-      <Details key={id} api={api} ownerId={ownerId} document={document.data} />
+      <Details
+        key={id}
+        api={api}
+        ownerId={ownerId}
+        document={document.data}
+        version={selected}
+      />
     )
   return (
     <ContentPage
       title="Document details"
       description="View a document in your private library."
     >
-      {document.isPending ? (
+      {document.isPending || (document.isSuccess && version.isPending) ? (
         <p role="status">Loading document…</p>
       ) : (
         <>
           <p role="alert">
-            {document.error instanceof ApiError && document.error.status === 404
-              ? 'This document is unavailable.'
-              : 'The document could not be loaded.'}
+            {document.isSuccess
+              ? 'This version could not be loaded.'
+              : document.error instanceof ApiError &&
+                  document.error.status === 404
+                ? 'This document is unavailable.'
+                : 'The document could not be loaded.'}
           </p>
           {!(
             document.error instanceof ApiError && document.error.status === 404
           ) && (
-            <Button variant="outline" onClick={() => void document.refetch()}>
+            <Button
+              variant="outline"
+              onClick={() =>
+                void (document.isSuccess
+                  ? version.refetch()
+                  : document.refetch())
+              }
+            >
               Retry
             </Button>
           )}
         </>
+      )}
+      {document.isSuccess && needsVersion && (
+        <Link className="document-link" to={`/documents/${id}`}>
+          Open latest version
+        </Link>
       )}
       <Link to="/documents" className="document-link">
         Back to library

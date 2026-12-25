@@ -5,6 +5,7 @@ import { FileUp, Upload } from 'lucide-react'
 import { Button, Card, buttonClasses } from '@textora/ui'
 import { ApiError, type ApiClient, type UploadInput } from './api'
 import { ContentPage } from './AppShell'
+import { BatchUpload } from './BatchUpload'
 
 const maxBytes = 10 * 1024 * 1024
 
@@ -243,6 +244,10 @@ export function UploadPage({
           )}
         </form>
       </Card>
+      <details className="organization-panel">
+        <summary>Upload multiple files</summary>
+        <BatchUpload api={api} ownerId={ownerId} />
+      </details>
       <Link className="document-link" to="/documents">
         Back to library
       </Link>
