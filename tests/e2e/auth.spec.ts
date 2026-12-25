@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 const password = 'textora browser test password'
@@ -59,6 +61,18 @@ test('registers, signs in, restores the session on reload and signs out', async 
   expect(await context.cookies()).toHaveLength(0)
   await page.goto('/account')
   await expect(page).toHaveURL('/sign-in')
+  await page.goto('/dashboard')
+  await expect(page).toHaveURL('/sign-in')
+  await expect(page.getByText('Sign in to open your dashboard.')).toBeVisible()
+  await enterCredentials(page, email)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL('/dashboard')
+  await expect(
+    sidebar.getByRole('link', { name: 'Dashboard' }),
+  ).toHaveAttribute('aria-current', 'page')
+  await expect(
+    page.getByText('Add a document to start your workspace activity.'),
+  ).toBeVisible()
 })
 
 test.describe('mobile authentication', () => {
@@ -120,4 +134,74 @@ test.describe('mobile authentication', () => {
       drawer.getByRole('link', { name: 'Account', exact: true }),
     ).toHaveCount(0)
   })
+})
+
+test('recovers an account using a saved code and exports and deletes personal data', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  const email = 'self-service@example.test'
+  const replacement = 'my replacement Textora password'
+  await page.goto('/register')
+  await enterCredentials(page, email)
+  await page.getByRole('button', { name: 'Create an account' }).click()
+  await page.getByRole('link', { name: 'Continue to sign in' }).click()
+  await enterCredentials(page, email)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL('/account')
+  await page.getByLabel('Display name').fill('Field researcher')
+  await page
+    .getByLabel('Show analysis outcomes in my private notifications')
+    .check()
+  await page.getByRole('button', { name: 'Save settings' }).click()
+  await expect(page.getByText('Settings saved.')).toBeVisible()
+  await expect(page.getByText('No analysis outcomes yet.')).toBeVisible()
+  await page.getByText('Generate recovery code', { exact: true }).click()
+  await page.locator('#recovery-password').fill(password)
+  await page.getByRole('button', { name: 'Generate code' }).click()
+  const recovery = page.getByLabel('Recovery code', { exact: true })
+  await expect(recovery).toBeVisible()
+  const code = await recovery.inputValue()
+  expect(code).toMatch(/^[A-Za-z0-9_-]{43}$/u)
+  const accessibility = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze()
+  expect(accessibility.violations).toEqual([])
+
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('link', { name: 'Forgot your password?' }).click()
+  await page.getByLabel('Email address').fill(email)
+  await page.getByLabel('Recovery code', { exact: true }).fill(code)
+  await page.getByLabel('New password').fill(replacement)
+  await page.getByRole('button', { name: 'Reset password' }).click()
+  await page
+    .getByRole('link', { name: 'Sign in with your new password' })
+    .click()
+  await enterCredentials(page, email, replacement)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByLabel('Display name')).toHaveValue('Field researcher')
+
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Download my data' }).click()
+  const archive = await downloading
+  expect(archive.suggestedFilename()).toBe('textora-account-export.json')
+  const content = JSON.parse(await readFile(await archive.path(), 'utf8')) as {
+    format: string
+    records: { kind: string; data: { displayName?: string } }[]
+  }
+  expect(content.format).toBe('textora-account-export-v1')
+  expect(content.records[0]).toMatchObject({
+    kind: 'account',
+    data: { displayName: 'Field researcher' },
+  })
+  await page.getByText('Delete account', { exact: true }).click()
+  await page.locator('#delete-password').fill(replacement)
+  await page.getByLabel('Type DELETE to confirm').fill('DELETE')
+  await page.getByRole('button', { name: 'Permanently delete account' }).click()
+  await expect(page).toHaveURL('/sign-in')
+  await expect(
+    page.getByText('Your account and its data were deleted.'),
+  ).toBeVisible()
+  expect(await context.cookies()).toHaveLength(0)
 })

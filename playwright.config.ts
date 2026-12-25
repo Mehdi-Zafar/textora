@@ -6,6 +6,7 @@ const apiPort = '4301'
 const webPort = '4317'
 const baseURL = `http://${host}:${webPort}`
 const databaseUrl = process.env.TEXTORA_E2E_DATABASE_URL ?? ''
+const redisUrl = process.env.TEXTORA_E2E_REDIS_URL ?? ''
 const storage = process.env.TEXTORA_E2E_STORAGE ?? ''
 const token = storage ? (process.env.TEXTORA_E2E_ANALYSIS_TOKEN ?? '') : ''
 const analysisPort = '4320'
@@ -25,7 +26,7 @@ const ci = Boolean(process.env.CI)
 export default defineConfig({
   testDir: './tests/e2e',
   testIgnore: [
-    ...(databaseUrl ? [] : ['**/auth.spec.ts']),
+    ...(databaseUrl ? [] : ['**/auth.spec.ts', '**/admin.spec.ts']),
     ...(token ? [] : ['**/documents.spec.ts']),
   ],
   outputDir: 'test-results/playwright',
@@ -58,12 +59,23 @@ export default defineConfig({
         ]
       : []),
     {
-      command:
-        'npm run build --workspace @textora/api && npm run start --workspace @textora/api',
+      command: redisUrl
+        ? 'npm run start --workspace @textora/api'
+        : 'npm run build --workspace @textora/api && npm run start --workspace @textora/api',
       url: `http://${host}:${apiPort}/health/ready`,
       env: apiEnv,
       timeout: 60_000,
     },
+    ...(redisUrl
+      ? [
+          {
+            command: 'npm run start --workspace @textora/worker',
+            env: { ...apiEnv, REDIS_URL: redisUrl },
+            wait: { stdout: /analysis_worker_started/ },
+            timeout: 60_000,
+          },
+        ]
+      : []),
     {
       command: `npm run build --workspace @textora/web && npm run preview --workspace @textora/web -- --port ${webPort}`,
       url: baseURL,

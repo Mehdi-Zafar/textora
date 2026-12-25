@@ -122,7 +122,11 @@ test('both stacks start healthy and keep PostgreSQL and Redis state separate', a
     POSTGRES_PORT: '0',
     REDIS_PORT: '0',
   })
-  const { run: isolated, databaseUrl } = testStack(`textora-test-${suffix}`)
+  const {
+    run: isolated,
+    databaseUrl,
+    redisUrl,
+  } = testStack(`textora-test-${suffix}`)
   development(['ps', '--quiet'])
 
   for (const run of [development, isolated]) {
@@ -183,10 +187,75 @@ test('both stacks start healthy and keep PostgreSQL and Redis state separate', a
     'accounts and revocable sessions work against migrated PostgreSQL',
     (auth) => verifyAuthentication(auth, databaseUrl()),
   )
+  const { verifyDashboard } =
+    await import('../../apps/api/tests/dashboard.integration.mjs')
+  await t.test(
+    'dashboard analytics use authorized PostgreSQL rows',
+    (dashboard) => verifyDashboard(dashboard, databaseUrl()),
+  )
+  const { verifyWorkspace } =
+    await import('../../apps/api/tests/workspace.integration.mjs')
+  await t.test(
+    'organization, batch operations and history use private workspace state',
+    (workspace) => verifyWorkspace(workspace, databaseUrl()),
+  )
+  const { verifyAccountControls } =
+    await import('../../apps/api/tests/account-controls.integration.mjs')
+  await t.test(
+    'filtered exports, expiring grants and account controls use private workspace state',
+    (account) => verifyAccountControls(account, databaseUrl()),
+  )
   const { verifyDocumentStorage } =
     await import('../../apps/api/tests/documents.integration.mjs')
   await t.test(
     'document storage and lifecycle use real PostgreSQL and private files',
     (documents) => verifyDocumentStorage(documents, databaseUrl()),
+  )
+  const { verifySourceRepository } =
+    await import('../../apps/api/tests/sources.integration.mjs')
+  await t.test('private source repository uses real PostgreSQL', (sources) =>
+    verifySourceRepository(sources, databaseUrl()),
+  )
+  const { verifySourceIndex } =
+    await import('../../apps/api/tests/source-index.integration.mjs')
+  await t.test(
+    'source upload and lexical retrieval use real PostgreSQL',
+    (sources) => verifySourceIndex(sources, databaseUrl()),
+  )
+  const { verifyAnalysis } =
+    await import('../../apps/worker/tests/jobs.integration.mjs')
+  await t.test(
+    'local analysis uses durable PostgreSQL state and Redis delivery',
+    (jobs) => verifyAnalysis(jobs, databaseUrl(), redisUrl()),
+  )
+  const { verifyDiscoveryQuota } =
+    await import('../../apps/api/tests/discovery-quota.integration.mjs')
+  await t.test(
+    'OpenAlex quotas are shared by independent database clients',
+    (quota) => verifyDiscoveryQuota(quota, databaseUrl()),
+  )
+  const { verifyConnected } =
+    await import('../../apps/worker/tests/connected.integration.mjs')
+  await t.test(
+    'connected analysis uses licensed fixture evidence and durable cache',
+    (connected) => verifyConnected(connected, databaseUrl()),
+  )
+  const { verifySemantic } =
+    await import('../../apps/worker/tests/semantic.integration.mjs')
+  await t.test(
+    'semantic indexing and report review use owner-scoped pgvector data',
+    (semantic) => verifySemantic(semantic, databaseUrl()),
+  )
+  const { verifyCitationReports } =
+    await import('../../apps/worker/tests/citations.integration.mjs')
+  await t.test(
+    'citation locations belong to the authorized report version',
+    (citations) => verifyCitationReports(citations, databaseUrl()),
+  )
+  const { verifyAdministration } =
+    await import('../../apps/api/tests/admin.integration.mjs')
+  await t.test(
+    'administration exposes operational health only to authorized sessions',
+    (admin) => verifyAdministration(admin, databaseUrl()),
   )
 })

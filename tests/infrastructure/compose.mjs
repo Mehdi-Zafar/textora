@@ -53,5 +53,14 @@ export function testStack(project) {
       url.password = credentials.postgres
       return url.href
     },
+    redisUrl() {
+      const address = run(['port', 'redis', '6379'])
+      if (!/^127\.0\.0\.1:\d+$/.test(address)) {
+        throw new Error('Expected a disposable Redis port on loopback.')
+      }
+      const url = new URL(`redis://${address}/0`)
+      url.password = credentials.redis
+      return url.href
+    },
   }
 }
